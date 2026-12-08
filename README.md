@@ -4,7 +4,9 @@
 
 Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem crea la tarea **Enviar el presupuesto**. Si más tarde Clara confirma «ya lo he enviado», SeMem reconoce que habla del mismo encargo y añade la confirmación a la tarea existente. Si además promete «mañana te mando los planos», eso sí es **una tarea nueva**. Cada compromiso o avance queda vinculado al fragmento de la conversación que lo respalda.
 
-**Qué puedes usar hoy.** SeMem revisa grabaciones, correos IMAP y mensajes y notas de voz de WhatsApp (incluidas varias cuentas). Todos alimentan la misma lista de tareas. Desde cada tarea puedes abrir el audio, correo o mensaje que dio origen al compromiso o a su actualización.
+**Qué puedes usar hoy.** SeMem revisa grabaciones de llamadas y de reuniones captadas con **PLAUD**, correos IMAP y mensajes y notas de voz de WhatsApp (incluidas varias cuentas). Todos alimentan la misma lista de tareas. Desde cada tarea puedes abrir el audio, correo o mensaje que dio origen al compromiso o a su actualización.
+
+**Microsoft Teams.** Si tienes el audio de una reunión en un formato compatible, puedes importarlo desde el PC y seguir sus acuerdos en Tareas. La versión 0.5.0 carece de conexión directa a los chats, canales, grabaciones y transcripciones de Teams.
 
 **[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.5.0/SeMem_Pub-0.5.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.5.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.5.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.5.0)
 
@@ -12,8 +14,8 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 
 | Cuando necesitas… | Qué puedes hacer en SeMem |
 | --- | --- |
-| Saber qué quedó pendiente | Abre **Tareas** para ver los compromisos detectados y la cita de la llamada en que se acordaron. |
-| Seguir un asunto entre llamadas | Cuando llega otra grabación, SeMem revisa si aporta un avance o una confirmación sobre una tarea existente y conserva la nueva evidencia. |
+| Saber qué quedó pendiente | Abre **Tareas** para ver los compromisos detectados y la cita de la grabación, correo o mensaje en que se acordaron. |
+| Seguir un asunto entre conversaciones | Cuando llega otra grabación, correo o mensaje, SeMem revisa si aporta un avance o una confirmación sobre una tarea existente y conserva la nueva evidencia. |
 | Recordar una conversación larga | Lee el resumen y abre la transcripción completa o reproduce el audio para recuperar el contexto. |
 | Recuperar un dato concreto | Haz una pregunta sobre la grabación. La respuesta incluye el fragmento que la respalda. Si el dato no consta, la aplicación te lo indica. |
 | Incorporar llamadas sin importar cada archivo a mano | La aplicación Android puede vigilar una carpeta del Xiaomi y enviar grabaciones nuevas a tu Google Drive. Admite también una cuenta opcional de PLAUD y muestra un historial de subidas y problemas. El PC procesa los audios que encuentra en la carpeta configurada. |
@@ -32,6 +34,10 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 El PC ejecuta **Whisper** para transcribir y **Qwen2.5** para resumir, responder y revisar compromisos. Los modelos vienen en el ZIP y funcionan en la CPU sin conexión ni clave de API. Los audios y la base de datos se guardan en la carpeta que elijas. Si activas la sincronización con Google Drive o la conexión a PLAUD, también intervienen esos servicios.
 
 Puedes empezar con un archivo local. Se admiten **WAV, M4A, MP3, AAC, FLAC, OGG y OPUS**, hasta **64 MB y 60 minutos** por grabación. Para recoger archivos automáticamente, abre **Fuentes automáticas** y elige una carpeta del PC o configura una carpeta de Drive con `Configurar-Drive.cmd`.
+
+## Incorporar grabaciones de PLAUD
+
+En la app Android, elige la carpeta de llamadas y conecta Google Drive. Pulsa **Conectar PLAUD**, autoriza la cuenta y selecciona **Activar subidas nuevas**. El teléfono recoge las grabaciones nuevas de PLAUD y las copia a Drive. En **Fuentes automáticas** de Windows, selecciona `semem:SeMem_Pub - Audios`. Con SeMem abierto, el PC importa los audios, los transcribe y revisa sus compromisos junto a los de correo y WhatsApp. Si ya tienes un audio exportado de PLAUD, también puedes usar **Importar y transcribir** directamente. [Guía de Android](android/README.md)
 
 ## Conectar correo y WhatsApp
 
