@@ -1,13 +1,42 @@
-# SeMem_Pub
+# Segunda Memoria (SeMem)
 
-## Prototipo de Windows
+**Segunda Memoria te ayuda a recordar lo que hablaste, lo que acordaste y lo que sigue pendiente.** Convierte tus grabaciones de llamadas y reuniones en un archivo que puedes consultar desde el PC o el móvil. Días después puedes preguntar «¿De cuánto era el presupuesto?», leer la respuesta junto a la frase de la llamada y ver quién se comprometió a enviarlo.
 
-Extrae el [instalador 0.4.0 para Windows x64](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.4.0/SeMem_Pub-0.4.0-Windows-x64.zip) y ejecuta `Instalar.cmd` como usuario habitual. Abre Segunda Memoria desde Inicio. Cada transcripción completa se analiza en el PC con Qwen2.5. La ficha muestra el resumen y permite preguntar sobre la llamada. En Tareas puedes consultar los compromisos y las citas de las llamadas relacionadas.
+Si en una llamada posterior alguien confirma el envío, SeMem puede relacionar esa novedad con la tarea que ya tenías. Así puedes seguir un mismo asunto a través de varias conversaciones y volver al audio cuando necesites comprobar un detalle.
 
-En Fuentes automáticas puedes activar una carpeta de entrada. Para Drive, ejecuta `Configurar-Drive.cmd` tras instalar, crea la conexión de tipo Google Drive llamada `semem`, autoriza tu cuenta y elige una carpeta dedicada, por ejemplo `semem:Llamadas`. La aplicación lee las grabaciones de esa carpeta y sube las nuevas de la carpeta de entrada si ambas están activadas. El procesamiento requiere que el PC esté encendido con Segunda Memoria abierta.
+**[Descargar para Windows 11 (ZIP, 1,26 GB)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.4.0/SeMem_Pub-0.4.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.4.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.4.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.4.0)
 
-El [APK de Android](dist/SeMem-Publica-Android.apk) también viene dentro del ZIP de Windows. La [aplicación Android de SeMem Pública](android/README.md) permite seleccionar la carpeta de llamadas del Xiaomi, conectar Drive y opcionalmente PLAUD, revisar el historial de subidas y abrir la web privada. En Windows configura el remoto `semem:SeMem_Pub - Audios`. El instalador ofrece **Acceder desde mi móvil con Tailscale**. Después, abre **SeMem - Configurar acceso móvil** en Inicio. [Guía para PC y Xiaomi](prototipo/ACCESO-MOVIL.txt)
+## Qué puedes hacer con tus grabaciones
 
-Admite WAV, M4A, MP3, AAC, FLAC, OGG y OPUS de hasta 64 MB y 60 minutos por archivo. El modelo Whisper base multilingüe cuantizado se ejecuta en la CPU y va incluido. Los audios y las transcripciones se guardan en la carpeta elegida. La búsqueda funciona sobre el texto guardado. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907) · [Modelo de transcripción](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-base-q5_1.bin)
+| Cuando necesitas… | Qué puedes hacer en SeMem |
+| --- | --- |
+| Recordar una conversación larga | Lee el resumen y abre la transcripción completa o reproduce el audio para recuperar el contexto. |
+| Recuperar un dato concreto | Haz una pregunta sobre la grabación. La respuesta incluye el fragmento que la respalda. Si el dato no consta, la aplicación te lo indica. |
+| Saber qué quedó pendiente | Abre **Tareas** para ver los compromisos detectados y la cita de la llamada en que se acordaron. |
+| Seguir un asunto entre llamadas | Cuando llega otra grabación, SeMem revisa si aporta un avance o una confirmación sobre una tarea existente y conserva la nueva evidencia. |
+| Incorporar llamadas sin importar cada archivo a mano | La aplicación Android puede vigilar una carpeta del Xiaomi y enviar grabaciones nuevas a tu Google Drive. Admite también una cuenta opcional de PLAUD y muestra un historial de subidas y problemas. El PC procesa los audios que encuentra en la carpeta configurada. |
+| Consultarlo fuera de casa o de la oficina | Activa el acceso privado con Tailscale para abrir la misma web desde el móvil mientras el PC está encendido y SeMem está en marcha. |
 
-La prueba en Windows 11 utiliza un proceso sin elevar, carpetas de perfil aisladas y datos ficticios. El código y la prueba están en [prototipo](prototipo/). En Windows, `python -B .\prototipo\empaquetar.py` construye el ZIP con una voz de Windows en español y el runtime de Visual C++ de la máquina de compilación. `python -X utf8 -B .\prototipo\verificar.py` ejecuta la prueba con Playwright y Edge.
+## Pruébalo con una llamada ficticia
+
+1. Extrae el ZIP de Windows y abre **Instalar.cmd** como usuario habitual. Deja marcada la opción de ofrecer la grabación de ejemplo.
+2. En la web, pulsa **Transcribir grabación ficticia**. Cuando aparezca el resumen del *Taller Luna*, pregunta **«¿De cuánto es el presupuesto?»**. En el audio, Clara acuerda enviar un presupuesto de **120 euros**.
+3. Abre **Tareas**. Podrás ver el compromiso de Clara y la frase que lo originó. Para probarlo con otro audio, pulsa **Importar y transcribir**.
+
+![Ficha de la llamada ficticia del Taller Luna con la transcripción, el resumen y la respuesta a la pregunta sobre el presupuesto.](docs/grabacion-de-ejemplo.png)
+
+## Dónde están tus datos
+
+El PC ejecuta **Whisper** para transcribir y **Qwen2.5** para resumir, responder y revisar compromisos. Los modelos vienen en el ZIP y funcionan en la CPU sin conexión ni clave de API. Los audios y la base de datos se guardan en la carpeta que elijas. Si activas la sincronización con Google Drive o la conexión a PLAUD, también intervienen esos servicios.
+
+Puedes empezar con un archivo local. Se admiten **WAV, M4A, MP3, AAC, FLAC, OGG y OPUS**, hasta **64 MB y 60 minutos** por grabación. Para recoger archivos automáticamente, abre **Fuentes automáticas** y elige una carpeta del PC o configura una carpeta de Drive con `Configurar-Drive.cmd`.
+
+## Android y acceso desde el móvil
+
+El APK requiere **Android 10 o superior** y también está incluido en el ZIP de Windows. Para sincronizar con Drive, selecciona la carpeta de llamadas en Android y configura `semem:SeMem_Pub - Audios` en el PC. Para consultar la web, marca **Acceder desde mi móvil con Tailscale** durante la instalación de Windows. [Guía de Android, Xiaomi y PLAUD](android/README.md) · [Configurar Tailscale en el PC y el móvil](prototipo/ACCESO-MOVIL.txt)
+
+## Estado y desarrollo
+
+**0.4.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. El APK está compilado y firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
+
+El [código del prototipo y sus pruebas](prototipo/) y el [código de Android](android/) están en este repositorio. Para construir el ZIP en Windows ejecuta `python -B prototipo/empaquetar.py` con una voz española de Windows, el runtime de Visual C++ y rclone disponibles. Para ejecutar la prueba del instalador usa `python -X utf8 -B prototipo/verificar.py` con Playwright y Edge. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Modelo Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
