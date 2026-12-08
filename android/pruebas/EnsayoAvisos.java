@@ -38,6 +38,7 @@ public final class EnsayoAvisos extends Instrumentation {
             });
             c.getSystemService(NotificationManager.class).cancelAll();
             Avisos.pair(c,"https://demo.prueba.ts.net:8443",input.getString("code"));
+            Avisos.uploaded(c);
             boolean summary=false,alarm=false;
             String summaryTag=null; long summaryTime=0;
             NotificationManager m=c.getSystemService(NotificationManager.class);
