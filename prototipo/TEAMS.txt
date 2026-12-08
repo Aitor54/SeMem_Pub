@@ -1,0 +1,39 @@
+Microsoft Teams en Segunda Memoria
+
+Preparar la cuenta
+1. Pide al administrador de tu organización un registro de aplicación de
+   escritorio en Microsoft Entra ID. También puedes registrarla tú si tu
+   organización lo permite. Selecciona cuentas de este directorio y añade la
+   plataforma «Aplicaciones móviles y de escritorio» con http://localhost
+   como URI de redirección. Guarda el Id. de directorio y el Id. de aplicación.
+2. En Permisos de API selecciona Microsoft Graph, permisos delegados:
+   Chat.Read, Team.ReadBasic.All, Channel.ReadBasic.All, ChannelMessage.Read.All,
+   Calendars.Read, OnlineMeetings.Read, OnlineMeetingTranscript.Read.All y
+   OnlineMeetingRecording.Read.All. Algunos requieren consentimiento de un
+   administrador. Usa el flujo de aplicación pública; no generes secretos para
+   el instalador. El inicio de sesión usa el navegador y la sesión se cifra
+   para el usuario de Windows.
+3. En Inicio abre «SeMem - Configurar canales». Elige T, asigna un nombre a la
+   cuenta y selecciona los días de historial. Introduce los dos identificadores
+   y completa el inicio de sesión en Microsoft. Para otra identidad añade una
+   cuenta separada. Puedes pausar y volver a autorizar cuentas desde el asistente.
+
+Leer tus conversaciones
+En la web abre «Correo, WhatsApp y Teams». SeMem revisa los chats, los canales
+de tus equipos y sus respuestas. En las reuniones de Teams programadas en tu
+calendario utiliza la transcripción; si hay una grabación accesible sin una
+transcripción correlacionada, descarga temporalmente el MP4 y procesa el audio
+en el PC (hasta 60 minutos por grabación). Las citas muestran su procedencia
+en Tareas. La revisión se repite aproximadamente cada cinco minutos mientras
+la aplicación esté en marcha. Los mensajes de sistema no se tratan como encargos.
+
+El acceso depende de la cuenta de trabajo o estudios, las políticas del
+inquilino y la disponibilidad de los archivos. Una reunión sin transcripción
+ni grabación accesible puede aportar su chat si la cuenta puede leerlo. El
+asistente indica si Microsoft rechaza una parte de la sincronización. Prueba
+con un equipo y una reunión de tu organización antes de habilitar más cuentas.
+
+Documentación de Microsoft:
+https://learn.microsoft.com/graph/api/channel-list-messages?view=graph-rest-1.0
+https://learn.microsoft.com/graph/api/onlinemeeting-list-transcripts?view=graph-rest-1.0
+https://learn.microsoft.com/graph/api/onlinemeeting-list-recordings?view=graph-rest-1.0

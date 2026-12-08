@@ -1,14 +1,14 @@
 # Segunda Memoria (SeMem)
 
-**Segunda Memoria reúne tus compromisos en un solo apartado de Tareas.** La idea es que puedas abrir esa lista y saber qué queda por hacer, aunque el encargo empezara en una llamada, continuara por correo y se confirmara por WhatsApp. Tú sigues el asunto sin tener que recordar por qué canal llegó cada novedad.
+**Segunda Memoria reúne tus compromisos en un solo apartado de Tareas.** La idea es que puedas abrir esa lista y saber qué queda por hacer, aunque el encargo empezara en una llamada, continuara por correo o Microsoft Teams y se confirmara por WhatsApp. Tú sigues el asunto sin tener que recordar por qué canal llegó cada novedad.
 
 Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem crea la tarea **Enviar el presupuesto**. Si más tarde Clara confirma «ya lo he enviado», SeMem reconoce que habla del mismo encargo y añade la confirmación a la tarea existente. Si además promete «mañana te mando los planos», eso sí es **una tarea nueva**. Cada compromiso o avance queda vinculado al fragmento de la conversación que lo respalda.
 
 **Qué puedes usar hoy.** SeMem revisa grabaciones de llamadas y de reuniones captadas con **PLAUD**, correos IMAP y mensajes y notas de voz de WhatsApp (incluidas varias cuentas). Todos alimentan la misma lista de tareas. Desde cada tarea puedes abrir el audio, correo o mensaje que dio origen al compromiso o a su actualización.
 
-**Microsoft Teams.** Si tienes el audio de una reunión en un formato compatible, puedes importarlo desde el PC y seguir sus acuerdos en Tareas. La versión 0.5.0 carece de conexión directa a los chats, canales, grabaciones y transcripciones de Teams.
+**Microsoft Teams.** Puedes incorporar chats, publicaciones y respuestas de canales y reuniones del calendario a las que tenga acceso tu cuenta. SeMem lee las transcripciones disponibles y procesa grabaciones accesibles con Whisper local. Si un chat abre un encargo y más tarde se confirma en una reunión, ambos pueden aportar evidencia a la misma tarea. [Conectar Microsoft Teams](prototipo/TEAMS.txt)
 
-**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.5.0/SeMem_Pub-0.5.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.5.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.5.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.5.0)
+**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.6.0/SeMem_Pub-0.6.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.6.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.6.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.6.0)
 
 ## Cómo te ayuda en el día a día
 
@@ -39,13 +39,14 @@ Puedes empezar con un archivo local. Se admiten **WAV, M4A, MP3, AAC, FLAC, OGG 
 
 En la app Android, elige la carpeta de llamadas y conecta Google Drive. Pulsa **Conectar PLAUD**, autoriza la cuenta y selecciona **Activar subidas nuevas**. El teléfono recoge las grabaciones nuevas de PLAUD y las copia a Drive. En **Fuentes automáticas** de Windows, selecciona `semem:SeMem_Pub - Audios`. Con SeMem abierto, el PC importa los audios, los transcribe y revisa sus compromisos junto a los de correo y WhatsApp. Si ya tienes un audio exportado de PLAUD, también puedes usar **Importar y transcribir** directamente. [Guía de Android](android/README.md)
 
-## Conectar correo y WhatsApp
+## Conectar correo, WhatsApp y Teams
 
-Tras instalar, abre **SeMem - Configurar correo y WhatsApp** desde Inicio de Windows. Elige un nombre para cada cuenta y cuántos días de historial quieres incorporar.
+Tras instalar, abre **SeMem - Configurar canales** desde Inicio de Windows. Elige un nombre para cada cuenta y cuántos días de historial quieres incorporar.
 
 - **Correo.** Introduce servidor IMAP, dirección y credencial de aplicación. Selecciona las carpetas que quieras revisar, incluidas las de enviados. El conector consulta por TLS en modo lectura y conserva la contraseña cifrada para tu usuario de Windows. En Gmail, la disponibilidad de contraseñas de aplicación depende de la configuración de tu cuenta. [Ayuda de Google](https://support.google.com/accounts/answer/185833)
 - **WhatsApp.** Elige vincular una cuenta y escanea el QR desde **Dispositivos vinculados** en el teléfono. Puedes repetirlo para otra cuenta. Se incorporan textos enviados y recibidos, notas de voz y pies de foto disponibles en la sincronización del dispositivo vinculado. El historial que entrega el teléfono puede ser parcial. [Conector wacli](https://github.com/openclaw/wacli)
-- **En la web.** Abre **Correo y WhatsApp** para revisar el estado de cada cuenta y sus mensajes. En **Tareas** verás el canal, la cuenta y la cita de cada compromiso o avance. Para interrumpir una fuente, puedes pausarla desde el asistente de Windows.
+- **Teams.** Elige **T**, introduce los identificadores de tu registro de aplicación de Microsoft Entra e inicia sesión en Microsoft con tu cuenta de trabajo o estudios. El asistente usa permisos delegados de lectura. [Pasos y permisos](prototipo/TEAMS.txt)
+- **En la web.** Abre **Correo, WhatsApp y Teams** para revisar el estado de cada cuenta y sus mensajes. En **Tareas** verás el canal, la cuenta y la cita de cada compromiso o avance. Para interrumpir una fuente, puedes pausarla desde el asistente de Windows.
 
 ## Android y acceso desde el móvil
 
@@ -53,6 +54,6 @@ El APK requiere **Android 10 o superior** y también está incluido en el ZIP de
 
 ## Estado y desarrollo
 
-**0.5.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La vinculación con cuentas reales requiere autorización de sus titulares. El APK está compilado y firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
+**0.6.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. El APK está compilado y firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
 
 El [código del prototipo y sus pruebas](prototipo/) y el [código de Android](android/) están en este repositorio. Para construir el ZIP en Windows ejecuta `python -B prototipo/empaquetar.py` con una voz española de Windows, el runtime de Visual C++ y rclone disponibles. Para ejecutar la prueba del instalador usa `python -X utf8 -B prototipo/verificar.py` con Playwright y Edge. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Modelo Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)

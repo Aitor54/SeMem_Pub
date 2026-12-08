@@ -13,6 +13,7 @@ from pathlib import Path
 
 from canales import WACLI, ok, schema
 from credencial import store_password
+from teams import TeamsError
 
 
 def configure():
@@ -23,7 +24,7 @@ def configure():
         accounts = db.execute('SELECT id,label,kind,enabled FROM channels ORDER BY rowid').fetchall()
         for idx,(_,label,kind,enabled) in enumerate(accounts,1):
             print(f'{idx}. {label} · {kind} ·', 'activa' if enabled else 'en pausa')
-        print('C: añadir correo IMAP    W: vincular WhatsApp    Número: gestionar cuenta')
+        print('C: añadir correo IMAP    W: vincular WhatsApp    T: conectar Teams    Número: gestionar cuenta')
         choice = input('Elige una opción (Intro para salir): ').strip().lower()
         if not choice:
             return
@@ -40,9 +41,9 @@ def configure():
                 print('Pausa primero la cuenta y espera a que termine la sincronización en curso.')
                 return
             since, = db.execute('SELECT since FROM channels WHERE id=?',(identifier,)).fetchone()
-        elif choice in ('w','c'):
+        elif choice in ('w','c','t'):
             identifier = uuid.uuid4().hex
-            kind = 'WhatsApp' if choice=='w' else 'Correo'
+            kind = {'w':'WhatsApp','c':'Correo','t':'Teams'}[choice]
             label = input('Nombre para identificar esta cuenta en Tareas: ').strip() or kind
             days = int(input('Importar los últimos cuántos días [7]: ').strip() or '7')
             if not 0 <= days <= 3650:
@@ -51,7 +52,10 @@ def configure():
         else:
             return
         options = {}
-        if kind == 'Correo':
+        if kind == 'Teams':
+            from teams import configure as configure_teams
+            options = configure_teams(identifier)
+        elif kind == 'Correo':
             host = input('Servidor IMAP con TLS [imap.gmail.com]: ').strip() or 'imap.gmail.com'
             user = input('Dirección de correo: ').strip()
             password = getpass.getpass('Contraseña de aplicación o credencial IMAP: ')
@@ -77,12 +81,14 @@ def configure():
             db.execute("""INSERT INTO channels(id,kind,label,options,since) VALUES(?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET options=excluded.options,enabled=1,error=''""",
                 (identifier,kind,label,json.dumps(options),since))
-        print('Cuenta preparada. Abre Segunda Memoria y consulta Correo y WhatsApp.')
+        print('Cuenta preparada. Abre Segunda Memoria y consulta Correo, WhatsApp y Teams.')
 
 
 if __name__=='__main__':
     try:
         configure()
+    except TeamsError as error:
+        print(error)
     except Exception as error:
         print('Configuración incompleta. Revisa los datos y la conexión.',type(error).__name__)
     input('Intro para cerrar.')

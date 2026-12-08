@@ -42,7 +42,7 @@ def normalize_audio(recording, extension, target):
             writer.writeframesraw(bytes(frame.planes[0])[:frame.samples * 2])
 
     try:
-        with av.open(BytesIO(recording), format=FORMATS[extension][0], options={"enable_drefs": "0"}) as media:
+        with av.open(BytesIO(recording) if isinstance(recording,bytes) else recording, format=FORMATS[extension][0], options={"enable_drefs": "0"}) as media:
             if not media.streams.audio:
                 raise TranscriptionError("No se encontró una pista de audio.")
             with closing(wave.open(target, "wb")) as writer:

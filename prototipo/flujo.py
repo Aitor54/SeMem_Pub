@@ -28,6 +28,9 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
         db.executescript("""
             CREATE TABLE IF NOT EXISTS analyses(digest TEXT PRIMARY KEY, source TEXT, summary TEXT, error TEXT);
             CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, title TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS task_notes(
+                id INTEGER PRIMARY KEY, task INTEGER NOT NULL, content TEXT NOT NULL, review TEXT, error TEXT);
+            CREATE INDEX IF NOT EXISTS idx_task_notes ON task_notes(task,id);
             CREATE TABLE IF NOT EXISTS evidence(task INTEGER, digest TEXT, quote TEXT, UNIQUE(task,digest,quote));
             CREATE TABLE IF NOT EXISTS flow_settings(id INTEGER PRIMARY KEY CHECK(id=1), folder TEXT, remote TEXT, error TEXT);
             INSERT OR IGNORE INTO flow_settings VALUES(1,'','','');
@@ -85,7 +88,7 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                         match = db.execute("SELECT id FROM tasks WHERE title=? COLLATE NOCASE",(title,)).fetchone()
                         task_id = match[0] if match else db.execute("INSERT INTO tasks(title) VALUES(?)",(title,)).lastrowid
                     db.execute("INSERT OR IGNORE INTO evidence(task,digest,quote,kind) VALUES(?,?,?,?)",(task_id,digest,quote,kind))
-                db.execute("DELETE FROM tasks WHERE NOT EXISTS(SELECT 1 FROM evidence WHERE task=tasks.id)")
+                db.execute("DELETE FROM tasks WHERE NOT EXISTS(SELECT 1 FROM evidence WHERE task=tasks.id) AND NOT EXISTS(SELECT 1 FROM task_notes WHERE task=tasks.id)")
                 db.execute("INSERT OR REPLACE INTO analyses VALUES(?,?,?,'')",(digest,transcript,summary))
         except Exception:
             logging.exception("Falló el análisis local")
@@ -93,10 +96,30 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                 db.execute("INSERT OR REPLACE INTO analyses VALUES(?,?,?,?)",(digest,transcript,"","Error del modelo local. Puedes reintentar."))
         return True
 
+    def review_note():
+        with closing(connect()) as db:
+            row = db.execute("""SELECT n.id,n.content,t.title FROM task_notes n JOIN tasks t ON t.id=n.task
+                WHERE n.review IS NULL AND n.error IS NULL ORDER BY n.id LIMIT 1""").fetchone()
+        if row is None:
+            return False
+        try:
+            result = generate("Resume en una frase lo que la nota aporta a esta tarea. Conserva quién, "
+                              "qué y cuándo si constan. No des por terminada una tarea sin confirmación explícita.",
+                              {"tarea":row["title"],"nota":row["content"]},object_schema(resumen={"type":"string"}))
+            review = result["resumen"].strip()
+            if not review:
+                raise ValueError("Revisión vacía")
+            error = None
+        except Exception:
+            review,error = None,"Revisión pendiente. Guarda de nuevo para reintentar."
+        with closing(connect()) as db, db:
+            db.execute("UPDATE task_notes SET review=?,error=? WHERE id=?",(review,error,row["id"]))
+        return True
+
     def analysis_worker():
         while True:
             try:
-                if analyze_next():
+                if review_note() or analyze_next():
                     continue
             except Exception:
                 logging.exception("Cola de análisis")
@@ -140,9 +163,30 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
     def task_list():
         with closing(connect()) as db:
             tasks = db.execute("""SELECT t.id,t.title,e.quote,e.kind,r.title AS recording,r.digest,r.channel,c.label FROM tasks t
-                JOIN evidence e ON e.task=t.id JOIN analysis_sources r ON r.digest=e.digest LEFT JOIN messages m ON m.digest=r.digest
+                LEFT JOIN evidence e ON e.task=t.id LEFT JOIN analysis_sources r ON r.digest=e.digest LEFT JOIN messages m ON m.digest=r.digest
                 LEFT JOIN channels c ON c.id=m.account ORDER BY t.id DESC,r.seq DESC""").fetchall()
-        return render_template("tareas.html", tasks=tasks)
+            notes = {n["task"]:n for n in db.execute("""SELECT n.* FROM task_notes n JOIN
+                     (SELECT task,MAX(id) AS id FROM task_notes GROUP BY task) last ON last.id=n.id""")}
+        return render_template("tareas.html", tasks=tasks, notes=notes)
+
+    @app.post("/tareas/<int:identifier>/nota")
+    def write_note(identifier):
+        note = request.form.get("note","").strip()
+        if len(note)>4000:
+            abort(400)
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT id FROM tasks WHERE id=?",(identifier,)).fetchone():
+                abort(404)
+            latest = db.execute("SELECT * FROM task_notes WHERE task=? ORDER BY id DESC LIMIT 1",(identifier,)).fetchone()
+            if latest and latest["content"]==note:
+                db.execute("UPDATE task_notes SET error=NULL WHERE id=? AND error IS NOT NULL",(latest["id"],))
+            elif request.form.get("previous","0")!=str(latest["id"] if latest else 0):
+                abort(409,"Otra sesión ha guardado una nota. Actualiza la página antes de editar.")
+            elif latest or note:
+                db.execute("INSERT INTO task_notes(task,content,review) VALUES(?,?,?)",
+                           (identifier,note,None if note else ""))
+        return redirect(url_for("task_list",_anchor=f"tarea-{identifier}"),code=303)
 
     @app.get("/mensajes")
     @app.get("/mensajes/<digest>")

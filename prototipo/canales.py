@@ -204,7 +204,10 @@ def voice_notes(db, account, store):
 
 def sync_account(db, account, directory):
     options = json.loads(account['options'])
-    if account['kind']=='Correo':
+    if account['kind']=='Teams':
+        from teams import Graph, sync, token
+        sync(db,account,Graph(token(account['id'],options)))
+    elif account['kind']=='Correo':
         from credencial import password_for
         with imaplib.IMAP4_SSL(options['host'],options['port'],ssl_context=ssl.create_default_context(),timeout=30) as client:
             ok(client.login(options['user'],password_for(account['id'])))
@@ -233,10 +236,11 @@ def start_channels(connect, directory):
                     sync_account(db,account,directory)
                     error = ''
                 except Exception as exc:
-                    error = 'Revisa la conexión y la autorización de la cuenta. '+type(exc).__name__
+                    from teams import TeamsError
+                    error = str(exc) if isinstance(exc,TeamsError) else 'Revisa la conexión y la autorización de la cuenta. '+type(exc).__name__
                 with db:
                     db.execute('UPDATE channels SET checked=?,error=? WHERE id=?',(int(time.time()),error,account_id))
-            time.sleep(60)
+            time.sleep(300 if account['kind']=='Teams' else 60)
 
     def supervise():
         workers = {}

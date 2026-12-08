@@ -88,8 +88,9 @@ def install(args):
             staged_config.write_text(config, encoding="utf-8")
             staged_config.replace(config_file)
     create_shortcut(shortcut, runtime, launch_args, release_dir)
-    create_shortcut(shortcut_dir / "SeMem - Configurar correo y WhatsApp.lnk", runtime,
+    create_shortcut(shortcut_dir / "SeMem - Configurar canales.lnk", runtime,
                     ["-X", "utf8", str(release_dir / "configurar_canales.py")], release_dir)
+    (shortcut_dir / "SeMem - Configurar correo y WhatsApp.lnk").unlink(missing_ok=True)
     startup = shortcut_dir / "Startup/SeMem_Pub.lnk"
     mobile_link = shortcut_dir / "SeMem - Configurar acceso móvil.lnk"
     if settings.get("mobile"):

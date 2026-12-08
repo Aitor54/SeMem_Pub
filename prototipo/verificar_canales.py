@@ -70,7 +70,7 @@ def mailbox(root, raw):
 
 def verify():
     assert not ctypes.windll.shell32.IsUserAnAdmin()
-    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.5.0-Windows-x64.zip'
+    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.6.0-Windows-x64.zip'
     with TemporaryDirectory(prefix='SeMem canales ') as temp:
         root=Path(temp)
         env=os.environ|{'LOCALAPPDATA':str(root/'Local'),'APPDATA':str(root/'Roaming'),
@@ -80,7 +80,7 @@ def verify():
             z.extractall(pkg)
         install_package(pkg,env,False)
         menu=root/'Roaming/Microsoft/Windows/Start Menu/Programs'
-        assert (menu/'SeMem - Configurar correo y WhatsApp.lnk').is_file()
+        assert (menu/'SeMem - Configurar canales.lnk').is_file()
         shortcut=read_shortcut(menu/'Segunda Memoria (prototipo).lnk',env)
         runtime=Path(shortcut['target'])
         data=root/'Local/SeMem_Pub/Datos'

@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Correo y WhatsApp · Segunda Memoria</title><link rel="stylesheet" href="{{url_for('static',filename='estilo.css')}}">
+<title>Correo, WhatsApp y Teams · Segunda Memoria</title><link rel="stylesheet" href="{{url_for('static',filename='estilo.css')}}">
 <main><nav><a href="/">Archivo</a> · <a href="{{url_for('task_list')}}">Tareas</a></nav>
-<h1>Correo y WhatsApp</h1>
-<p>En el menú Inicio de Windows abre <strong>SeMem - Configurar correo y WhatsApp</strong> para añadir cuentas, vincular cada WhatsApp mediante QR o pausar una fuente. Mantén abierta la aplicación para sincronizar.</p>
+<h1>Correo, WhatsApp y Teams</h1>
+<p>En el menú Inicio de Windows abre <strong>SeMem - Configurar canales</strong> para añadir cuentas, conectar Teams, vincular cada WhatsApp mediante QR o pausar una fuente. Mantén abierta la aplicación para sincronizar.</p>
 {% for account in accounts %}<p><b>{{account.label}}</b> · {{account.kind}} · {{'Activa' if account.enabled else 'En pausa'}} · {{account.checked or 'Esperando primera revisión'}} {{account.error}}{% if account.pending_voice %} · Notas de voz pendientes: {{account.pending_voice}}{% endif %}</p>{% endfor %}
 {% if message %}<article><h2>{{message.title}}</h2><p>{{message.channel}} · {{message.label}} · {{message.author}}</p>
 <blockquote style="white-space:pre-wrap">{{message.transcript}}</blockquote>
