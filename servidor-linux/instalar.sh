@@ -44,7 +44,7 @@ case "$(uname -m)" in
 esac
 curl -fsSL "https://github.com/openclaw/wacli/releases/download/v0.27.0/wacli_0.27.0_linux_${arch}.tar.gz" -o "$prefix/build/wacli.tar.gz"
 echo "$checksum  $prefix/build/wacli.tar.gz" | sha256sum --check --status
-tar -xOf "$prefix/build/wacli.tar.gz" wacli > "$prefix/bin/wacli"
+tar -xOf "$prefix/build/wacli.tar.gz" ./wacli > "$prefix/bin/wacli"
 chmod 700 "$prefix/bin/wacli"
 cat > "$prefix/iniciar" <<'SH'
 #!/usr/bin/env bash

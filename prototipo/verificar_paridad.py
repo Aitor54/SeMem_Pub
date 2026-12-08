@@ -62,6 +62,11 @@ def verify(root):
     assert read('SELECT count(*) FROM chat_requests')==[(1,)]
     assert 'Personal · Pendiente' in page('/chat')
     assert 'Fuentes del archivo local' in page('/chat')
+    assert post('/chat',mode='pregunta',nonce='b'*32,question='¿De cuánto es el presupuesto?').status_code==303
+    found=wait("SELECT result,links FROM chat_requests WHERE nonce=? AND status='Terminada'",('b'*32,))[0]
+    assert '120' in found[0] and '/mensajes/' in found[1],found
+    assert post(f'/tareas/{task}/nota',note='Confirmar el presupuesto con Clara mañana.',previous='0').status_code==303
+    wait("SELECT id FROM chat_requests WHERE nonce LIKE 'nota-%' AND status='Terminada'")
     import urllib.parse
     params=urllib.parse.urlencode(dict(q='coste del presupuesto',person='Clara',channel='Correo'))
     assert '/mensajes/' in page('/buscar?'+params)
