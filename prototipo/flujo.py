@@ -120,7 +120,7 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                 title = item["accion"].strip()
                 item_area=area if area!='Sin clasificar' else fichas.classify(title,item["cita"])
                 areas[title]=item_area
-                possible=[t for t in existing if t['state']=='Pendiente' and (t['area'] in (item_area,'Sin clasificar') or item_area=='Sin clasificar')]
+                possible=[t for t in existing if t['area'] in (item_area,'Sin clasificar') or item_area=='Sin clasificar']
                 with closing(connect()) as db:
                     prior = db.execute("SELECT task FROM evidence WHERE digest=? AND quote=? COLLATE NOCASE LIMIT 1",(digest,item["cita"])).fetchone()
                 exact=[t["id"] for t in possible if clean(t["title"])==clean(title)]
@@ -172,7 +172,7 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                     if db.execute("SELECT 1 FROM decisions WHERE digest=? AND quote=? AND kind=?",(digest,quote,kind)).fetchone():continue
                     new=not task_id
                     if not task_id:
-                        match = db.execute("SELECT id FROM tasks WHERE title=? COLLATE NOCASE AND area=? AND parent IS ? AND state='Pendiente'",(title,areas[title],new_parents.get(title))).fetchone()
+                        match = db.execute("SELECT id FROM tasks WHERE title=? COLLATE NOCASE AND area=? AND parent IS ? AND state IN ('Pendiente','Cerrada')",(title,areas[title],new_parents.get(title))).fetchone()
                         task_id = match[0] if match else db.execute("INSERT INTO tasks(title,area,parent) VALUES(?,?,?)",(title,areas[title],new_parents.get(title))).lastrowid
                     expedientes.attach(db,task_id,digest,quote,kind,stamp)
                     expedientes.record(db,digest,quote,kind,title,area,[],task_id,'Creada' if new else 'Actualizada')
