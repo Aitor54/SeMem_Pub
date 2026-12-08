@@ -1,4 +1,4 @@
-Segunda Memoria · Prototipo 0.9.1 para Windows 11 de 64 bits
+Segunda Memoria · Prototipo 0.10.0 para Windows 11 de 64 bits
 
 Cada transcripción se resume con Qwen2.5 local. Pregunta desde su ficha y
 consulta los compromisos detectados en Tareas, con la cita de cada llamada.
@@ -43,4 +43,6 @@ La web incluye búsqueda por significado, turnos de voz y emparejamiento para av
 
 En Tareas puedes filtrar por ámbito y estado. En Chat y revisiones puedes preguntar o solicitar una revisión puntual. Al guardar una nota nueva se solicita la revisión corta.
 
-0.9.1. Abre Tareas para crear fichas con pendientes y resolver dudas. En las grabaciones puedes ver qué cambió y escuchar la cita. Desde Archivo se accede a la búsqueda literal y a los hilos de chat. Consulta el README público para configurar las fuentes de revisión integral y los recordatorios desde notas.
+0.10.0. Abre Tareas para crear fichas con pendientes y resolver dudas. En las grabaciones puedes ver qué cambió y escuchar la cita. Desde Archivo se accede a la búsqueda literal y a los hilos de chat. Consulta el README público para configurar las fuentes de revisión integral y los recordatorios desde notas.
+
+Para clasificar Recibidos y Enviados de Gmail, consulta la sección «Organizar Gmail» del README público. El paquete incluye payload/gmail_organizar.py.

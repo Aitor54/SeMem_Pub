@@ -8,7 +8,7 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 
 **Microsoft Teams.** Puedes incorporar chats, publicaciones y respuestas de canales y reuniones del calendario a las que tenga acceso tu cuenta. SeMem lee las transcripciones disponibles y procesa grabaciones accesibles con Whisper local. Si un chat abre un encargo y más tarde se confirma en una reunión, ambos pueden aportar evidencia a la misma tarea. [Conectar Microsoft Teams](prototipo/TEAMS.txt)
 
-**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.9.1/SeMem_Pub-0.9.1-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.9.1/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.9.1](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.9.1)
+**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.10.0/SeMem_Pub-0.10.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.10.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.10.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.10.0)
 
 ## Cómo te ayuda en el día a día
 
@@ -86,6 +86,20 @@ Puedes empezar con un archivo local. Se admiten **WAV, M4A, MP3, AAC, FLAC, OGG 
 
 En la app Android, elige la carpeta de llamadas y conecta Google Drive. Pulsa **Conectar PLAUD**, autoriza la cuenta y selecciona **Activar subidas nuevas**. El teléfono recoge las grabaciones nuevas de PLAUD y las copia a Drive. En **Fuentes automáticas** de Windows, selecciona `semem:SeMem_Pub - Audios`. Con SeMem abierto, el PC importa los audios, los transcribe y revisa sus compromisos junto a los de correo y WhatsApp. Si ya tienes un audio exportado de PLAUD, también puedes usar **Importar y transcribir** directamente. [Guía de Android](android/README.md)
 
+## Organizar Gmail
+
+SeMem revisa Recibidos, Enviados y correo ya archivado por conversación. El primer recorrido cubre 30 días. Los siguientes retoman el último corte confirmado con 30 minutos de solape. Excluye borradores, spam y papelera. Las etiquetas temáticas conviven con **Pendiente de mí**, **En espera (de otros)** y **Trabajos finalizados**. Respeta las etiquetas y estados que hayas puesto manualmente. Un acuse, una orden recibida, una entrega parcial o una alarma recuperada no cierran un trabajo.
+
+Activa Gmail API en tu propio proyecto de Google Cloud y crea un cliente OAuth de tipo aplicación de escritorio. Extrae el ZIP y ejecuta estos comandos desde esa carpeta. Sustituye el ejemplo por la cuenta que deseas organizar.
+
+```powershell
+.\payload\runtime\python.exe .\payload\gmail_organizar.py --cuenta persona@example.invalid --autorizar C:\ruta\cliente-escritorio.json
+.\payload\runtime\python.exe .\payload\gmail_organizar.py --cuenta persona@example.invalid
+.\payload\runtime\python.exe .\payload\gmail_organizar.py --cuenta persona@example.invalid --aplicar
+```
+
+Para incluir el archivo, añade **--archivar** tanto en la vista previa como al aplicar. Para volver a revisar los últimos 30 días después de cambiar de modalidad, añade **--dias 30**. Solo se retira la etiqueta Recibidos de resoluciones explícitas o avisos rutinarios sin acción. Los correos sin leer, destacados, importantes, dudosos o pendientes siguen en Recibidos. El historial de la conversación y sus demás etiquetas se conservan. SeMem comprueba la cuenta autenticada, relee cada hilo antes de cambiarlo y verifica los cambios antes de guardar el corte. Si la pasada queda incompleta, conserva el corte previo. En Linux usa el Python del entorno virtual y el script del directorio app.
+
 ## Conectar correo, WhatsApp y Teams
 
 Tras instalar, abre **SeMem - Configurar canales** desde Inicio de Windows. Elige un nombre para cada cuenta y cuántos días de historial quieres incorporar.
@@ -101,6 +115,6 @@ El APK requiere **Android 10 o superior** y también está incluido en el ZIP de
 
 ## Estado y desarrollo
 
-**0.9.1 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. Se han probado la búsqueda y la identificación con datos sintéticos, la entrega de avisos y recordatorios en un emulador Android y la restauración en un segundo perfil aislado. El APK está firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
+**0.10.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. Se han probado la búsqueda y la identificación con datos sintéticos, la entrega de avisos y recordatorios en un emulador Android y la restauración en un segundo perfil aislado. El APK está firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
 
 El [código del prototipo y sus pruebas](prototipo/) y el [código de Android](android/) están en este repositorio. Para construir el ZIP en Windows ejecuta `python -B prototipo/empaquetar.py` con una voz española de Windows, el runtime de Visual C++ y rclone disponibles. Para ejecutar la prueba del instalador usa `python -X utf8 -B prototipo/verificar.py` con Playwright y Edge. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Modelo Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)

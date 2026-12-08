@@ -98,7 +98,7 @@ def verify():
     from verificar import install_package, make_m4a, read_shortcut, start_application, stop_application
     from verificar_flujo import wait_for_rows
     assert not ctypes.windll.shell32.IsUserAnAdmin()
-    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.9.1-Windows-x64.zip'
+    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.10.0-Windows-x64.zip'
     with TemporaryDirectory(prefix='SeMem Teams ') as tmp:
         root=Path(tmp)
         env=os.environ|{'LOCALAPPDATA':str(root/'Local'),'APPDATA':str(root/'Roaming')}

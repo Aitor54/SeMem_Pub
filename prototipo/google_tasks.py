@@ -68,11 +68,11 @@ def service(key='google-tasks',root=ROOT):
     return api
 
 
-def pages(api,path):
+def pages(api,path,field="items"):
     token=''
     while True:
         reply=api(path+('&pageToken='+quote(token,safe='') if token else ''))
-        yield from reply.get('items',[])
+        yield from reply.get(field,[])
         token=reply.get('nextPageToken')
         if not token:return
 
