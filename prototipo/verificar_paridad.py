@@ -71,6 +71,8 @@ def verify(root):
     params=urllib.parse.urlencode(dict(q='coste del presupuesto',person='Clara',channel='Correo'))
     assert '/mensajes/' in page('/buscar?'+params)
     assert '/mensajes/' not in page('/buscar?'+params+'&since=2099-01-01')
+    for negative in ['Migración de las ballenas azules en invierno','Fotosíntesis de los helechos tropicales']:
+        assert 'No se han encontrado' in page('/buscar?'+urllib.parse.urlencode({'q':negative}))
     print('Ámbitos independientes, cierre con evidencia, decisión posterior protegida, filtros y revisión única.',flush=True)
     from avisos import fingerprint
     insert('INSERT INTO mobile_clients(token,created) VALUES(?,?)',(fingerprint('solo-prueba'),now))

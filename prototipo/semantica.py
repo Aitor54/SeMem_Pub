@@ -77,7 +77,7 @@ def search(database, query, channel="", person="", since="", until=""):
                                    [(source,idx,version,chunk,raw) for idx,(chunk,raw) in enumerate(cached)])
             if cached:
                 score,best=max((float(needle@np.frombuffer(raw,'<f4')),chunk) for chunk,raw in cached)
-                if score>=0.80:
+                if score>=0.835:
                     scores.append((score,source,title,best,source_channel))
         return sorted(scores,reverse=True)[:12]
 
