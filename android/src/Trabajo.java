@@ -174,7 +174,7 @@ public final class Trabajo extends JobService {
                     if(pilot && !locked)throw new IOException("Esperando pantalla bloqueada");
                     JSONObject properties=Net.obj("smFuente",isCall?"llamada":"plaud","smEpochMs",Long.toString(audio.time));
                     if(!isCall && audio.key.length()<=100) properties.put("smPlaudId",audio.key);
-                    drv.upload(key,(pilot?"Prueba "+type+" - ":"")+audio.name,audio.mime,tmp,folder,pilot,properties);
+                    drv.upload(key,(pilot?"Prueba "+type+" - ":"")+audio.name,audio.mime,tmp,folder,pilot,properties,audio.time);
                     if(!pilot)try{Avisos.uploaded(this);}catch(Exception ex){log.note("El servidor recogerá la subida en su próxima consulta.");}
                     boolean lockedThroughout=locked && Registro.locked(this) && !woke.get();
                     if(pilot && !lockedThroughout)throw new IOException("La pantalla se activó. Se repetirá la transferencia usando el mismo archivo en Drive.");

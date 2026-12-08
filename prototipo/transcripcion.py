@@ -4,7 +4,8 @@ import wave
 from contextlib import closing
 from io import BytesIO
 from pathlib import Path
-from tempfile import TemporaryFile
+from tempfile import TemporaryFile, TemporaryDirectory
+import json
 
 import av
 
@@ -66,11 +67,12 @@ def transcribe(recording, extension, language, checkpoint=None):
         import sqlite3
         database,digest=checkpoint
         # The version identifies the ASR model, normalization and chunk duration.
-        key=f"whisper-base-q5-v1/180/{language}"
+        key=f"whisper-base-q5-v2/180/{language}"
         with closing(sqlite3.connect(database,timeout=30)) as db, wave.open(normalized,'rb') as audio:
             with db:
                 db.execute("""CREATE TABLE IF NOT EXISTS asr_chunks(digest TEXT,model TEXT,part INTEGER,text TEXT,
                     PRIMARY KEY(digest,model,part))""")
+                db.execute("CREATE TABLE IF NOT EXISTS asr_segments(digest TEXT,model TEXT,part INTEGER,start REAL,end REAL,text TEXT)")
             lines=[]
             for part in range((audio.getnframes()+180*SAMPLE_RATE-1)//(180*SAMPLE_RATE)):
                 raw=audio.readframes(180*SAMPLE_RATE)
@@ -83,8 +85,11 @@ def transcribe(recording, extension, language, checkpoint=None):
                         out.setparams((1,2,SAMPLE_RATE,0,'NONE','not compressed'))
                         out.writeframes(raw)
                     clip.seek(0)
-                    text=infer(clip,language,allow_empty=True)
+                    segments=[]
+                    text=infer(clip,language,allow_empty=True,segments=segments)
                 with db:
+                    db.execute('DELETE FROM asr_segments WHERE digest=? AND model=? AND part=?',(digest,key,part))
+                    db.executemany('INSERT INTO asr_segments VALUES(?,?,?,?,?,?)',[(digest,key,part,part*180+a,part*180+b,txt) for a,b,txt in segments])
                     db.execute('INSERT OR REPLACE INTO asr_chunks VALUES(?,?,?,?)',(digest,key,part,text))
                 lines.append(text)
         result='\n'.join(filter(None,lines))
@@ -92,10 +97,15 @@ def transcribe(recording, extension, language, checkpoint=None):
         return result
 
 
-def infer(normalized,language,allow_empty=False):
+def infer(normalized,language,allow_empty=False,segments=None):
+    with TemporaryDirectory(prefix='semem-asr-') as tmp:
+        return run_whisper(normalized,language,allow_empty,segments,Path(tmp)/'salida')
+
+
+def run_whisper(normalized,language,allow_empty,segments,output):
     try:
         completed = subprocess.run([
-            (ENGINE / "whisper-cli.exe" if os.name=="nt" else "whisper-cli"), "-m", "ggml-base-q5_1.bin", "-ng", "-sns", "-otxt", "-of", "-",
+            (ENGINE / "whisper-cli.exe" if os.name=="nt" else "whisper-cli"), "-m", "ggml-base-q5_1.bin", "-ng", "-sns", "-oj", "-of", str(output),
             "-t", str(min(os.cpu_count() or 1, 4)), "-l", language, "-f", "-",
         ], cwd=ENGINE, stdin=normalized, capture_output=True, check=True, timeout=3600,
             creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
@@ -103,7 +113,11 @@ def infer(normalized,language,allow_empty=False):
         raise TranscriptionError("La transcripción tardó demasiado. Prueba con una grabación más corta.") from error
     except (OSError, subprocess.CalledProcessError) as error:
         raise TranscriptionError("No se pudo ejecutar el modelo local. Reintenta o reinstala el paquete.") from error
-    lines = [line.strip() for line in completed.stdout.decode("utf-8-sig", errors="replace").splitlines()]
+    document=json.loads(output.with_suffix('.json').read_text('utf-8-sig'))
+    lines=[row['text'].strip() for row in document['transcription']]
+    if segments is not None:
+        segments.extend((row['offsets']['from']/1000,row['offsets']['to']/1000,row['text'].strip())
+                        for row in document['transcription'] if row['text'].strip())
     transcript = "\n".join(line for line in lines if line)
     if not transcript and not allow_empty:
         raise TranscriptionError("El modelo no encontró voz para transcribir.")

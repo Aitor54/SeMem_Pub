@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Correo, WhatsApp y Teams · Segunda Memoria</title><link rel="stylesheet" href="{{url_for('static',filename='estilo.css')}}">
+<link rel="icon" href="/static/cerebro.svg"><title>Correo, WhatsApp y Teams · Segunda Memoria</title><link rel="stylesheet" href="{{url_for('static',filename='estilo.css')}}">
 <main><nav><a href="/">Archivo</a> · <a href="{{url_for('task_list')}}">Tareas</a></nav>
 <h1>Correo, WhatsApp y Teams</h1>
 <p>En el menú Inicio de Windows abre <strong>SeMem - Configurar canales</strong> para añadir cuentas, conectar Teams, vincular cada WhatsApp mediante QR o pausar una fuente. Mantén abierta la aplicación para sincronizar.</p>
@@ -10,4 +10,4 @@
 {% if message.error %}<p>{{message.error}}</p><form method="post" action="{{url_for('retry_message',digest=message.digest)}}"><input type="hidden" name="token" value="{{config.CSRF_TOKEN}}"><button>Reintentar análisis</button></form>
 {% elif message.summary %}<h3>Resumen local</h3><p>{{message.summary}}</p>{% else %}<p>Análisis pendiente.</p>{% endif %}</article>{% endif %}
 <h2>Mensajes recientes</h2>{% for item in recent %}<p><a href="{{url_for('messages',digest=item.digest)}}">{{item.title}}</a> · {{item.channel}} · {{item.author}}</p>{% else %}<p>Todavía no hay mensajes sincronizados.</p>{% endfor %}
-{% for c in scopes %}<form method="post" action="/cuentas/ambito"><input type="hidden" name="token" value="{{config.CSRF_TOKEN}}"><input type="hidden" name="account" value="{{c.id}}"><label>Ámbito de {{c.label}}<select name="area">{% for a in ('Sin clasificar','Personal','Laboral') %}<option {{'selected' if c.area==a}}>{{a}}</option>{% endfor %}</select></label><button>Guardar ámbito para próximas entradas</button></form>{% endfor %}</main></html>
+{% for c in scopes %}<form method="post" action="/cuentas/ambito"><input type="hidden" name="token" value="{{config.CSRF_TOKEN}}"><input type="hidden" name="account" value="{{c.id}}"><label>Ámbito de {{c.label}}<select name="area">{% for a in ('Sin clasificar','Personal','Laboral') %}<option {{'selected' if c.area==a}}>{{a}}</option>{% endfor %}</select></label>{% if c.kind=="Correo" %}<label><input type="checkbox" name="office" {{'checked' if c.office}}> Revisar cada hora de lunes a viernes de 07 a 18</label>{% endif %}<button>Guardar ámbito para próximas entradas</button></form>{% endfor %}</main></html>

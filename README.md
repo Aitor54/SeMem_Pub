@@ -8,7 +8,7 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 
 **Microsoft Teams.** Puedes incorporar chats, publicaciones y respuestas de canales y reuniones del calendario a las que tenga acceso tu cuenta. SeMem lee las transcripciones disponibles y procesa grabaciones accesibles con Whisper local. Si un chat abre un encargo y más tarde se confirma en una reunión, ambos pueden aportar evidencia a la misma tarea. [Conectar Microsoft Teams](prototipo/TEAMS.txt)
 
-**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.8.0/SeMem_Pub-0.8.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.8.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.8.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.8.0)
+**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.9.0/SeMem_Pub-0.9.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.9.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.9.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.9.0)
 
 ## Cómo te ayuda en el día a día
 
@@ -36,6 +36,29 @@ En **Correo, WhatsApp y Teams**, elige el ámbito de cada cuenta. Las próximas 
 Desde **Chat y revisiones**, pregunta por el archivo o pide una revisión puntual de cinco minutos, una hora o integral. La revisión solicita la recogida de las cuentas activas, procesa el material disponible y deja el resultado y los enlaces en el historial. Guardar una nota nueva también solicita una revisión corta. Actualiza la página para ver el resultado. Una petición repetida desde el mismo formulario conserva su identificador.
 
 **Google Tasks.** Puedes consultar todas tus listas, previsualizar la publicación de una ficha y confirmar su creación o actualización. **Linux/GX10.** Se incluye un instalador nativo para un servidor Linux x86-64 o ARM64 con copias y restauración. [Instrucciones de Google Tasks y despliegue Linux](servidor-linux/README.md)
+
+## Fichas con varios pendientes y dudas de la IA
+
+En **Tareas → Crear ficha**, escribe la situación y un pendiente por línea. Si llega «ya envié el presupuesto, pero todavía faltan los planos», puedes ver el presupuesto cerrado y los planos abiertos dentro de la misma ficha. En **Por aclarar**, la aplicación muestra la cita y la fuente cuando hay varios encargos posibles. Puedes elegir qué pendiente actualizar, añadir un pendiente a una ficha, crear otra o descartar la propuesta. Cada respuesta se aplica una sola vez.
+
+En la grabación, **Qué cambió en las fichas** muestra las decisiones y enlaza cada cita con el minuto del audio cuando se puede identificar de forma unívoca. Al importar puedes indicar cuándo se grabó. La recogida automática conserva la fecha del archivo. Para una llamada entre dos personas puedes indicar el contacto y confirmar tu voz en **Hablantes**. Las voces sin atribución suficiente quedan sin identificar.
+
+La ficha presenta **Estado y notas**, **Situación y pendientes**, el ticket Jira vinculado, la evolución y el historial de cambios. Las **Postpuestas** admiten una fecha opcional y aparecen por orden de revisión, con las que no tienen fecha al final. Puedes archivar una ficha. Para fusionar fichas, vincular una llamada o retirar una entrada de la cronología, guarda la petición en una nota y confirma la selección.
+
+Guarda «Recuérdame mañana a las 19:00 que revise los planos» para programar un aviso. Se admiten fechas ISO, fechas en español y expresiones como «el segundo día laborable de marzo de 2027». Configura los festivos de tu localidad en **Calendario laboral**; los días laborables excluyen fines de semana y festivos configurados. La hora por defecto es **09:00**, en la hora local del servidor. Una petición sin fecha reconocible queda por aclarar. En Android, **Activar recepción rápida** mantiene un servicio visible que consulta el servidor cada 15 segundos mientras Android permite su ejecución. Al detenerlo se conserva la sincronización periódica.
+
+**Chat y revisiones** permite separar conversaciones por hilo. Una pregunta de seguimiento usa el contexto de su hilo. **Preparar un plan para confirmar** espera tu confirmación antes de recoger fuentes. La **revisión integral** incluye las incidencias abiertas que tienes asignadas en Jira Cloud, los eventos de los próximos 30 días de los calendarios autorizados y el estado de Google Tasks en todas tus listas. Una incidencia de una fuente queda reflejada en el resultado. Puedes optar por revisar una cuenta de correo una vez por hora, los días laborables de lunes a viernes de 07 a 18 según el servidor, o lanzar una revisión manual.
+
+Para activar Jira y Calendar desde el directorio extraído de Windows, ejecuta:
+
+```powershell
+.\payload\runtime\python.exe .\payload\revision_externa.py --jira
+.\payload\runtime\python.exe .\payload\revision_externa.py --calendar C:\ruta\cliente-escritorio.json
+```
+
+Habilita Calendar API en tu propio proyecto de Google. En Linux usa el Python del entorno y el script del directorio app. Consulta la guía de Google Tasks para autorizarlo por separado. La revisión consulta las cuentas con sus propias credenciales y mantiene en la ficha el estado remoto de las tareas vinculadas. **Búsqueda literal** encuentra referencias exactas en todo el archivo y abre su fuente. **Buscar por significado** sigue disponible para paráfrasis.
+
+En **Avisos móviles** puedes activar la comprobación de la rama pública cada minuto. El móvil recibe un aviso por el último cambio observado, con enlace al commit. Para colaboradores que quieran automatizar la publicación de código técnico desde su propio checkout existe una cola optativa: revisa el contenido y autor del commit y ejecuta `python publicar_revisado.py --aprobar-commit SHA_COMPLETO`. Un programador local puede ejecutar después `python publicar_revisado.py` desde ese checkout cada minuto. Requiere Git, Gitleaks y autorización para escribir en el destino. Solo admite un commit técnico aprobado sobre el main público vigente. Ninguna tarea de publicación se instala al instalar SeMem.
 
 ## Encontrar un asunto y reconocer quién habló
 
@@ -78,6 +101,6 @@ El APK requiere **Android 10 o superior** y también está incluido en el ZIP de
 
 ## Estado y desarrollo
 
-**0.8.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. Se han probado la búsqueda y la identificación con datos sintéticos, la entrega de avisos y recordatorios en un emulador Android y la restauración en un segundo perfil aislado. El APK está firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
+**0.9.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. Se han probado la búsqueda y la identificación con datos sintéticos, la entrega de avisos y recordatorios en un emulador Android y la restauración en un segundo perfil aislado. El APK está firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
 
 El [código del prototipo y sus pruebas](prototipo/) y el [código de Android](android/) están en este repositorio. Para construir el ZIP en Windows ejecuta `python -B prototipo/empaquetar.py` con una voz española de Windows, el runtime de Visual C++ y rclone disponibles. Para ejecutar la prueba del instalador usa `python -X utf8 -B prototipo/verificar.py` con Playwright y Edge. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Modelo Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)

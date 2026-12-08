@@ -34,7 +34,7 @@ def verify():
                             "SEMEM_INSTALL_MOBILE":"1", "SEMEM_INSTALL_SOURCE":"xiaomi",
                             "SEMEM_INSTALL_OFFER_SAMPLE":"1", "SEMEM_INSTALL_LANGUAGE":"es",
                             "SEMEM_INSTALL_DATA_DIR":str(root/"Datos")}
-        archive = Path(__file__).resolve().parents[1]/"dist/SeMem_Pub-0.8.0-Windows-x64.zip"
+        archive = Path(__file__).resolve().parents[1]/"dist/SeMem_Pub-0.9.0-Windows-x64.zip"
         with zipfile.ZipFile(archive) as z:
             z.extractall(package)
         subprocess.run([package/"payload/runtime/python.exe",package/"instalar.py","--from-wizard","--no-launch"],env=env,check=True)

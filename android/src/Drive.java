@@ -60,7 +60,7 @@ final class Drive {
         if(f.getLong("size")!=source.length() || !digest.equalsIgnoreCase(f.getString("md5Checksum")) || parents.length()!=1 || !folder.equals(parents.getString(0)))
             throw new IOException("El tamaño, la huella o la carpeta de Drive no coinciden");
     }
-    void upload(String key,String name,String mime,File file,String folder,boolean requireFreshTransfer,JSONObject properties) throws Exception {
+    void upload(String key,String name,String mime,File file,String folder,boolean requireFreshTransfer,JSONObject properties,long recorded) throws Exception {
         String fileId=id(key), digest=md5(file);
         JSONObject meta=metadata(fileId);
         if(meta!=null) validate(meta,file,folder,digest);
@@ -74,6 +74,7 @@ final class Drive {
             start.setRequestProperty("X-Upload-Content-Length",String.valueOf(file.length()));
             JSONObject body=meta==null?Net.obj("id",fileId,"name",name,"mimeType",mime,"parents",new JSONArray().put(folder)):new JSONObject();
             body.put("properties",properties);
+            if(recorded>0)body.put("modifiedTime",java.time.Instant.ofEpochMilli(recorded).toString());
             Net.send(start,"application/json",body.toString());
             Net.check(start); String location=start.getHeaderField("Location"); start.disconnect();
             if(location==null || !AUTHORITY.equalsIgnoreCase(new URL(location).getHost())) throw new IOException("Sesión de subida de Drive inesperada");

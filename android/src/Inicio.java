@@ -58,6 +58,8 @@ public final class Inicio extends Activity {
                     background(()->{Avisos.pair(this,url,value);runOnUiThread(()->say("Avisos móviles activados."));});
                 }).show();
         });
+        button(col,"Activar recepción rápida",v->startForegroundService(new Intent(this,Rapido.class)));
+        button(col,"Detener recepción rápida",v->stopService(new Intent(this,Rapido.class)));
         button(col,"Comprobar avisos ahora",v->{
             if(!Avisos.prefs(this).contains("key")){say("Enlaza primero el móvil desde Activar avisos.");return;}
             background(()->{Avisos.sync(this);runOnUiThread(()->say("Avisos y recordatorios sincronizados."));});

@@ -16,7 +16,7 @@ PYTHON_SHA256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb3
 WHISPER_BUILD = "b5907"
 WHISPER_SHA256 = "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
 MODEL_SHA256 = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 
 def download(url, destination, expected_sha256=None):
@@ -106,7 +106,7 @@ def package(output):
             "--platform", "win_amd64", "--python-version", "3.13", "--only-binary=:all:",
             "--target", str(payload / "packages"), "-r", str(SOURCE / "requirements.txt"),
         ], check=True)
-        for name in ("app.py", "fichas.py", "plataforma.py", "google_tasks.py", "transcripcion.py", "flujo.py", "inteligencia.py", "movil.py", "canales.py", "teams.py", "configurar_canales.py", "credencial.py", "semantica.py", "voces.py", "avisos.py", "servidor.py", "ACCESO-MOVIL.txt"):
+        for name in ("app.py", "fichas.py", "expedientes.py", "notas.py", "revision_externa.py", "novedades_publicas.py", "plataforma.py", "google_tasks.py", "transcripcion.py", "flujo.py", "inteligencia.py", "movil.py", "canales.py", "teams.py", "configurar_canales.py", "credencial.py", "semantica.py", "voces.py", "avisos.py", "servidor.py", "ACCESO-MOVIL.txt"):
             shutil.copyfile(SOURCE / name, payload / name)
         for name in ("templates", "static"):
             shutil.copytree(SOURCE / name, payload / name)

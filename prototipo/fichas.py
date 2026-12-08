@@ -9,7 +9,7 @@ from flask import abort, redirect, render_template, request, url_for
 from inteligencia import generate, object_schema
 
 AREAS = ('Sin clasificar', 'Personal', 'Laboral')
-STATES = ('Pendiente', 'Cerrada')
+from expedientes import STATES
 
 
 def migrate(db):
@@ -62,6 +62,14 @@ def register(app,connect,database):
             current=db.execute('SELECT decision FROM tasks WHERE id=?',(identifier,)).fetchone()
             if current is None: abort(404)
             if str(current[0])!=request.form.get('previous'): abort(409)
+            day=request.form.get('review_day','') if state=='Postpuesta' else ''
+            if day:
+                from datetime import date
+                try:date.fromisoformat(day)
+                except ValueError:abort(400)
+            jira=request.form.get('jira','').strip().upper()
+            if jira and not re.fullmatch('[A-Z][A-Z0-9_]*-[0-9]+',jira):abort(400)
+            db.execute('UPDATE tasks SET review_day=?,jira=? WHERE id=?',(day,jira,identifier))
             change(db,identifier,area,state,max(int(time.time()),current[0]+1),'Edición manual')
         return redirect(url_for('task_list',_anchor=f'tarea-{identifier}'),303)
 
@@ -72,6 +80,9 @@ def register(app,connect,database):
         if area not in AREAS:abort(400)
         with closing(connect()) as db,db:
             if not db.execute("SELECT 1 FROM channels WHERE id=?",(account,)).fetchone():abort(404)
+            if request.form.get('office')=='on':
+                db.execute('INSERT OR IGNORE INTO office_hours VALUES(?)',(account,))
+            else:db.execute('DELETE FROM office_hours WHERE account=?',(account,))
             db.execute("INSERT OR REPLACE INTO account_areas VALUES(?,?)",(account,area))
         return redirect(url_for('messages'),303)
 
@@ -79,29 +90,48 @@ def register(app,connect,database):
     def account_options():
         if request.endpoint!='messages':return {}
         with closing(connect()) as db:
-            return {'scopes':db.execute("SELECT c.id,c.label,a.area FROM channels c LEFT JOIN account_areas a ON a.account=c.id").fetchall()}
+            return {'scopes':db.execute("SELECT c.id,c.label,c.kind,EXISTS(SELECT 1 FROM office_hours h WHERE h.account=c.id) AS office,a.area FROM channels c LEFT JOIN account_areas a ON a.account=c.id").fetchall()}
+
+    @app.post('/chat/hilos')
+    def new_thread():
+        title=request.form.get('title','').strip()
+        if not title or len(title)>120:abort(400)
+        with closing(connect()) as db,db:
+            key=db.execute('INSERT INTO threads(title) VALUES(?)',(title,)).lastrowid
+        return redirect(url_for('chat',thread=key),303)
+
+    @app.post('/chat/confirmar/<int:key>')
+    def confirm_plan(key):
+        with closing(connect()) as db,db:
+            row=db.execute("SELECT thread FROM chat_requests WHERE id=?",(key,)).fetchone()
+            if not row:abort(404)
+            db.execute("UPDATE chat_requests SET status='Pendiente',mode='integral' WHERE id=? AND status='Por confirmar'",(key,))
+        return redirect(url_for('chat',thread=row[0]),303)
 
     @app.route('/chat',methods=['GET','POST'])
     def chat():
+        thread=request.values.get('thread',default=1,type=int)
         with closing(connect()) as db,db:
+            if not db.execute('SELECT 1 FROM threads WHERE id=?',(thread,)).fetchone():abort(404)
             if request.method=='POST':
                 nonce=request.form.get('nonce','')
                 mode=request.form.get('mode','pregunta')
                 q=request.form.get('question','').strip()
-                if not re.fullmatch('[a-f0-9]{32}',nonce) or mode not in ('pregunta','corta','hora','integral'): abort(400)
+                if not re.fullmatch('[a-f0-9]{32}',nonce) or mode not in ('pregunta','corta','hora','integral','plan'): abort(400)
                 if mode=='pregunta':
                     command=q.casefold().strip(' .!')
                     commands={'lanza la de 5 minutos una sola vez':'corta','revisión de cinco minutos':'corta',
                               'lanza la de una hora':'hora','revisión integral':'integral','lanza la revisión integral':'integral'}
                     mode=commands.get(command,mode)
                 if mode=='pregunta' and (not q or len(q)>500): abort(400)
-                db.execute('INSERT OR IGNORE INTO chat_requests(nonce,mode,question) VALUES(?,?,?)',
-                           (nonce,mode,q or {'corta':'Revisión de cinco minutos','hora':'Revisión de una hora',
-                                            'integral':'Revisión integral'}.get(mode,'')))
-                return redirect(url_for('chat'),303)
-            rows=[dict(r) for r in db.execute('SELECT * FROM chat_requests ORDER BY id DESC LIMIT 100')]
+                db.execute('INSERT OR IGNORE INTO chat_requests(thread,status,nonce,mode,question) VALUES(?,?,?,?,?)',
+                           (thread,'Por confirmar' if mode=='plan' else 'Pendiente',nonce,mode,q or {'corta':'Revisión de cinco minutos','hora':'Revisión de una hora',
+                                            'integral':'Revisión integral','plan':'Plan: recoger fuentes y consultar Jira, Calendar y Google Tasks'}.get(mode,'')))
+                return redirect(url_for('chat',thread=thread),303)
+            rows=[dict(r) for r in db.execute('SELECT * FROM chat_requests WHERE thread=? ORDER BY id DESC LIMIT 100',(thread,))]
+            threads=db.execute('SELECT * FROM threads ORDER BY id DESC').fetchall()
         for r in rows:r['links']=json.loads(r['links'])
-        return render_template('chat.html',rows=rows,nonce=secrets.token_hex(16))
+        return render_template('chat.html',rows=rows,thread=thread,threads=threads,nonce=secrets.token_hex(16))
 
 
 def run_request(connect,database,analyze_next,review_note,refresh):
@@ -116,11 +146,12 @@ def run_request(connect,database,analyze_next,review_note,refresh):
             from semantica import search
             from inteligencia import answer_question
             with closing(connect()) as db:
-                previous=db.execute("SELECT question,result FROM chat_requests WHERE id<? AND mode='pregunta' AND status='Terminada' ORDER BY id DESC LIMIT 1",(row['id'],)).fetchone()
+                previous=db.execute("SELECT question,result FROM chat_requests WHERE thread=? AND id<? AND status='Terminada' ORDER BY id DESC LIMIT 6",(row['thread'],row['id'])).fetchall()
             query=row['question']
-            if previous:
+            followup=re.search(r'\b(eso|esa|ese|ellos|ellas|anterior|entonces|este|esta)\b|^¿?y\b',query,re.I)
+            if previous and followup:
                 query=generate('Reformula la pregunta actual para que se entienda sola. Conserva su intención.',
-                               {'anterior':previous[0],'respuesta':previous[1][:500],'actual':query},
+                               {'historial':[(r[0],r[1][:350]) for r in reversed(previous)],'actual':query},
                                object_schema(pregunta={'type':'string'}))['pregunta'][:500] or query
             answers=[]
             for _,source,title,chunk,channel in search(database,query)[:4]:
@@ -152,6 +183,9 @@ def run_request(connect,database,analyze_next,review_note,refresh):
                 problem=db.execute("SELECT error FROM flow_settings WHERE id=1").fetchone()
             if problem and problem[0]:result+='\n'+problem[0]
             result+=''.join(f'\nIncidencia de sincronización: {a}.' for a,_ in accounts)
+            if mode=='integral':
+                from revision_externa import review
+                result+='\n'+review(connect)
             links=[(t,'/tareas#tarea-'+str(i)) for i,t in pending]
         status='Terminada'
     except Exception:

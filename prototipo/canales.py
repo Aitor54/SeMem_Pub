@@ -237,11 +237,19 @@ def start_channels(connect, directory):
             for (identifier,) in db.execute('SELECT id FROM channels WHERE enabled=1'):
                 event(identifier).set()
     def run(account_id):
+        requested=False
         while True:
             with closing(connect()) as db:
                 account = db.execute('SELECT * FROM channels WHERE enabled=1 AND id=?',(account_id,)).fetchone()
                 if not account:
                     return
+                scheduled=account['kind']=='Correo' and db.execute('SELECT 1 FROM office_hours WHERE account=?',(account_id,)).fetchone()
+                now=datetime.now()
+                if scheduled and not requested and (now.weekday()>4 or not 7<=now.hour<=18 or (account['checked'] or 0)>time.time()-3600):
+                    signal=event(account_id)
+                    requested=signal.wait(60)
+                    signal.clear()
+                    continue
                 try:
                     sync_account(db,account,directory)
                     error = ''
@@ -251,7 +259,7 @@ def start_channels(connect, directory):
                 with db:
                     db.execute('UPDATE channels SET checked=?,error=? WHERE id=?',(int(time.time()),error,account_id))
             signal=event(account_id)
-            signal.wait(300 if account['kind']=='Teams' else 60)
+            requested=signal.wait(300 if account['kind']=='Teams' else 60)
             signal.clear()
 
     def supervise():

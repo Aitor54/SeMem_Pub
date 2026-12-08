@@ -23,6 +23,7 @@ jobs:
           export PATH="$base/bin:$PATH"
           mkdir "$RUNNER_TEMP/archivo-ficticio"
           "$base/venv/bin/python" "$base/app/verificar_paridad.py" "$RUNNER_TEMP/archivo-ficticio"
+          "$base/venv/bin/python" "$base/app/verificar_expedientes.py" "$RUNNER_TEMP/expedientes-ficticios"
           "$base/iniciar" "$RUNNER_TEMP/copias" &
           pid=$!
           trap 'kill "$pid" || true' EXIT

@@ -46,10 +46,10 @@ def search(database, query, channel="", person="", since="", until=""):
             while True:
                 batch=db.execute("""SELECT * FROM (
                     SELECT r.digest AS source,r.title,r.transcript,r.channel,m.author AS person,
-                    coalesce(m.sent,a.imported) AS stamp FROM analysis_sources r LEFT JOIN messages m USING(digest)
+                    coalesce(m.sent,a.captured,a.imported) AS stamp FROM analysis_sources r LEFT JOIN messages m USING(digest)
                     LEFT JOIN recordings a USING(digest) WHERE r.status='done'
-                    UNION ALL SELECT 'turn/'||v.digest||'/'||v.rowid,a.title,v.text,'Grabación',n.name,a.imported
-                    FROM voice_turns v JOIN recordings a USING(digest) LEFT JOIN voice_names n USING(digest,speaker) WHERE v.text<>''
+                    UNION ALL SELECT 'turn/'||v.digest||'/'||v.rowid,a.title,v.text,'Grabación',n.name,coalesce(a.captured,a.imported)
+                    FROM voice_turns v JOIN recordings a USING(digest) LEFT JOIN effective_voices n USING(digest,speaker) WHERE v.text<>''
                     UNION ALL SELECT 'task/'||t.id,t.title,t.title||' '||COALESCE(
                     (SELECT content FROM task_notes WHERE task=t.id ORDER BY id DESC LIMIT 1),''),'Tarea',NULL,NULL FROM tasks t
                     ) WHERE source>? AND (?='' OR channel=?) AND (?='' OR instr(lower(person),lower(?))>0)

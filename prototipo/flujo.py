@@ -11,6 +11,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import fichas
+import expedientes
+from datetime import datetime
 
 from flask import abort, redirect, render_template, request, url_for
 from inteligencia import analyze, answer_question, clean, generate, object_schema, task_updates
@@ -41,7 +43,9 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
             db.execute("ALTER TABLE evidence ADD COLUMN kind TEXT NOT NULL DEFAULT 'compromiso'")
         channel_schema(db)
         fichas.migrate(db)
+        expedientes.migrate(db)
 
+    expedientes.register(app,connect)
     fichas.register(app,connect,database)
     collect_now=Event()
     collected=Event()
@@ -64,12 +68,22 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                 ORDER BY r.seq,r.digest LIMIT 1""").fetchone()
             account_area = db.execute("SELECT area FROM account_areas WHERE account=(SELECT account FROM messages WHERE digest=?)",(row[0],)).fetchone() if row else None
             area = account_area[0] if account_area else 'Sin clasificar'
-            existing = db.execute("SELECT id,title,area FROM tasks WHERE area=? OR area='Sin clasificar' OR ?='Sin clasificar' ORDER BY id",(area,area)).fetchall()
+            version=db.execute("SELECT version FROM catalog").fetchone()[0]
+            parents=db.execute("SELECT id,title,area,context FROM tasks WHERE parent IS NULL AND manual=1 AND state='Pendiente'").fetchall()
+            existing = db.execute("""SELECT id,title,area,parent FROM tasks t WHERE (area=? OR area='Sin clasificar' OR ?='Sin clasificar')
+                AND state='Pendiente' AND NOT EXISTS(SELECT 1 FROM tasks c WHERE c.parent=t.id)
+                AND NOT EXISTS(SELECT 1 FROM tasks p WHERE p.id=t.parent AND p.state<>'Pendiente') ORDER BY id""",(area,area)).fetchall()
         if not row:
             return False
         digest, transcript = row
         try:
-            summary, tasks = analyze(transcript)
+            with closing(connect()) as db:
+                named=db.execute("""SELECT v.text,n.name FROM voice_turns v LEFT JOIN effective_voices n USING(digest,speaker)
+                    WHERE v.digest=? ORDER BY v.start""",(digest,)).fetchall()
+            material=transcript
+            if any(name for _,name in named):
+                material='\n'.join((name or 'Voz sin identificar')+': '+txt for txt,name in named if txt)
+            summary, tasks = analyze(material)
             with closing(connect()) as db:
                 thread_tasks = db.execute("""SELECT DISTINCT t.id,t.title FROM messages cur
                     JOIN messages prior ON prior.thread=cur.thread AND prior.account=cur.account
@@ -77,13 +91,32 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                     WHERE cur.digest=? AND prior.sent<=cur.sent AND prior.digest<>cur.digest""",(digest,)).fetchall()
             allowed = {t["id"] for t in existing}
             thread_tasks = [t for t in thread_tasks if t["id"] in allowed]
-            updates = task_updates(transcript,existing,thread_tasks)
+            import re
+            doubts=[]
+            accepted=[]
+            extra_updates=[]
+            for sentence in re.split(r"(?<=[.!?])\s+|\n+|,?\s+pero\s+",material,flags=re.I):
+                ids=expedientes.candidates(sentence,existing)
+                completed=re.search(r'\b(ya (?:envié|entregué|terminé|he enviado|ha enviado)|enviad[oa]|entregad[oa]|resuelt[oa])\b',sentence,re.I)
+                completed=completed and not re.search(r'\b(no|si|quizá|pendiente)\b|[¿?]',sentence,re.I)
+                if len(ids)>1 and completed:
+                    doubts.append((sentence,sentence,"finalización comunicada",area,ids))
+                elif len(ids)==1 and completed and any(t['id']==ids[0] and t['parent'] for t in existing):
+                    target=next(t for t in existing if t['id']==ids[0])
+                    extra_updates.append((target['id'],target['title'],sentence,'finalización comunicada'))
+                elif len(ids)==1 and re.search(r'\b(falta[n]?|queda[n]? pendiente[s]?)\b',sentence,re.I):
+                    target=next(t for t in existing if t['id']==ids[0])
+                    extra_updates.append((target['id'],target['title'],sentence,'avance'))
+                else:accepted.append(sentence)
+            updates = extra_updates+task_updates("\n".join(accepted),existing,thread_tasks)
             update_quotes = {clean(update[2]) for update in updates}
             resolved = list(updates)
             areas={}
+            new_parents={}
             for item in tasks:
-                if clean(item["cita"]) in update_quotes:
+                if any(q.rstrip(" .") in clean(item["cita"]) for q in update_quotes):
                     continue
+                if any(clean(q) in clean(item["cita"]) for _,q,_,_,_ in doubts):continue
                 title = item["accion"].strip()
                 item_area=area if area!='Sin clasificar' else fichas.classify(title,item["cita"])
                 areas[title]=item_area
@@ -92,34 +125,57 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                     prior = db.execute("SELECT task FROM evidence WHERE digest=? AND quote=? COLLATE NOCASE LIMIT 1",(digest,item["cita"])).fetchone()
                 exact=[t["id"] for t in possible if clean(t["title"])==clean(title)]
                 same = prior[0] if prior else exact[0] if len(exact)==1 else 0
-                if not same and possible and len(exact)<2:
+                if not same and len(exact)>1:
+                    doubts.append((title,item["cita"],"compromiso",item_area,exact))
+                    continue
+                matches=[]
+                uncertain=False
+                if not same and possible:
                     for offset in range(0,len(possible),20):
                         candidates = [dict(t) for t in possible[offset:offset+20]]
                         result = generate("Relaciona la acción con una tarea existente SOLO si es el mismo encargo "
-                                          "y coinciden responsable y objeto. Ante cualquier duda devuelve id 0.",
+                                          "y coinciden responsable y objeto. Devuelve id 0 si es nueva, -1 si hay indicios pero dudas.",
                                           {"accion":title,"evidencia":item["cita"],"candidatas":candidates},
                                           object_schema(id={"type":"integer"}))
                         if result["id"] in {t["id"] for t in candidates}:
-                            same = result["id"]
-                            break
+                            matches.append(result["id"])
+                        elif result["id"]==-1:uncertain=True
+                    if uncertain or len(matches)>1:
+                        doubts.append((title,item["cita"],"compromiso",item_area,matches or expedientes.candidates(title,possible)))
+                        continue
+                    if matches:same=matches[0]
+                if not same:
+                    related=[r for r in parents if (r['area']==item_area or item_area=='Sin clasificar') and
+                             expedientes.anchors(r['title']+' '+r['context']) & expedientes.anchors(item['cita'])]
+                    if related:
+                        response=generate("¿El encargo pertenece explícitamente a una de estas fichas? "
+                                          "Devuelve su id si es claro, -1 si hay duda, 0 si es independiente.",
+                                          {"encargo":item["cita"],"fichas":[dict(r) for r in related[:20]]},object_schema(id={"type":"integer"}))
+                        if response["id"] in [r['id'] for r in related[:20]]:
+                            new_parents[title]=response["id"]
+                            areas[title]=next(r['area'] for r in related if r['id']==response["id"])
+                        elif response["id"]==-1:
+                            doubts.append((title,item['cita'],'compromiso',item_area,[r['id'] for r in related]))
+                            continue
                 resolved.append((same,title,item["cita"],"compromiso"))
             with closing(connect()) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 current = db.execute("SELECT status,transcript FROM analysis_sources WHERE digest=?", (digest,)).fetchone()
-                if tuple(current) != ("done",transcript):
+                if not current or tuple(current) != ("done",transcript) or version!=db.execute("SELECT version FROM catalog").fetchone()[0]:
                     return True
-                db.execute("DELETE FROM evidence WHERE digest=?", (digest,))
+                for title,quote,kind,scope,choices in doubts:
+                    expedientes.record(db,digest,quote,kind,title,scope,choices)
+
                 dated=db.execute("SELECT sent FROM messages WHERE digest=?",(digest,)).fetchone()
-                stamp=dated[0] if dated else 0
+                stamp=expedientes.stamp_for(db,digest)
                 for task_id,title,quote,kind in resolved:
+                    if db.execute("SELECT 1 FROM decisions WHERE digest=? AND quote=? AND kind=?",(digest,quote,kind)).fetchone():continue
+                    new=not task_id
                     if not task_id:
-                        match = db.execute("SELECT id FROM tasks WHERE title=? COLLATE NOCASE AND area=?",(title,areas[title])).fetchone()
-                        task_id = match[0] if match else db.execute("INSERT INTO tasks(title,area) VALUES(?,?)",(title,areas[title])).lastrowid
-                    db.execute("INSERT OR IGNORE INTO evidence(task,digest,quote,kind) VALUES(?,?,?,?)",(task_id,digest,quote,kind))
-                    if kind=="finalización comunicada":
-                        card=db.execute("SELECT area FROM tasks WHERE id=?",(task_id,)).fetchone()
-                        fichas.change(db,task_id,card[0],"Cerrada",stamp,quote)
-                db.execute("DELETE FROM tasks WHERE decision=0 AND NOT EXISTS(SELECT 1 FROM task_changes WHERE task=tasks.id) AND NOT EXISTS(SELECT 1 FROM evidence WHERE task=tasks.id) AND NOT EXISTS(SELECT 1 FROM task_notes WHERE task=tasks.id) AND NOT EXISTS(SELECT 1 FROM reminders WHERE task=tasks.id)")
+                        match = db.execute("SELECT id FROM tasks WHERE title=? COLLATE NOCASE AND area=? AND parent IS ? AND state='Pendiente'",(title,areas[title],new_parents.get(title))).fetchone()
+                        task_id = match[0] if match else db.execute("INSERT INTO tasks(title,area,parent) VALUES(?,?,?)",(title,areas[title],new_parents.get(title))).lastrowid
+                    expedientes.attach(db,task_id,digest,quote,kind,stamp)
+                    expedientes.record(db,digest,quote,kind,title,area,[],task_id,'Creada' if new else 'Actualizada')
                 db.execute("INSERT OR REPLACE INTO analyses VALUES(?,?,?,'')",(digest,transcript,summary))
         except Exception:
             logging.exception("Falló el análisis local")
@@ -193,13 +249,18 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
     @app.get("/tareas")
     def task_list():
         with closing(connect()) as db:
-            tasks = db.execute("""SELECT t.id,t.title,t.area,t.state,t.decision,e.quote,e.kind,r.title AS recording,r.digest,r.channel,c.label FROM tasks t
+            tasks = db.execute("""SELECT t.id,t.title,t.area,t.state,t.decision,e.rowid AS entry,e.quote,e.kind,r.title AS recording,r.digest,r.channel,c.label FROM tasks t
                 LEFT JOIN evidence e ON e.task=t.id LEFT JOIN analysis_sources r ON r.digest=e.digest LEFT JOIN messages m ON m.digest=r.digest
                 LEFT JOIN channels c ON c.id=m.account WHERE (?='' OR t.area=?) AND (?='' OR t.state=?)
-                ORDER BY t.id DESC,r.seq DESC""",(request.args.get('area',''),)*2+(request.args.get('state',''),)*2).fetchall()
+                ORDER BY CASE WHEN t.state='Postpuesta' AND t.review_day<>'' THEN t.review_day ELSE '9999' END,t.id DESC,r.seq DESC""",(request.args.get('area',''),)*2+(request.args.get('state',''),)*2).fetchall()
             notes = {n["task"]:n for n in db.execute("""SELECT n.* FROM task_notes n JOIN
                      (SELECT task,MAX(id) AS id FROM task_notes GROUP BY task) last ON last.id=n.id""")}
-        return render_template("tareas.html", tasks=tasks, notes=notes)
+            old_notes={}
+            for n in db.execute("SELECT * FROM task_notes ORDER BY id DESC"):old_notes.setdefault(n["task"],[]).append(n)
+            tickets=dict(db.execute("SELECT key,info FROM review_jira"))
+        evidence={}
+        for t in tasks:evidence.setdefault(t['id'],[]).append(t)
+        return render_template("tareas.html",ordered=list(evidence),evidence=evidence,notes=notes,old_notes=old_notes,tickets=tickets)
 
     @app.post("/tareas/<int:identifier>/nota")
     def write_note(identifier):
@@ -219,6 +280,8 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                 note_id=db.execute("INSERT INTO task_notes(task,content,review) VALUES(?,?,?)",
                            (identifier,note,None if note else "")).lastrowid
                 if note:
+                    from notas import schedule
+                    schedule(db,note_id,identifier,note)
                     db.execute("INSERT OR IGNORE INTO chat_requests(nonce,mode,question) VALUES(?,'corta',?)",
                                (f'nota-{note_id}',f'Revisar la nota de la tarea {identifier}'))
         return redirect(url_for("task_list",_anchor=f"tarea-{identifier}"),code=303)
@@ -275,8 +338,8 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
             settings=db.execute("SELECT folder,remote,error FROM flow_settings").fetchone()
         return render_template("fuentes.html",config_file=drive_config,windows_startup=os.name=="nt",startup=startup.exists(),**dict(settings))
 
-    def import_bytes(body,name,ext):
-        queue_recording(body,name,ext,"auto")
+    def import_bytes(body,name,ext,stamp=None):
+        queue_recording(body,name,ext,"auto",stamp)
 
     def sync_worker():
         previous = {}
@@ -315,7 +378,7 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                                     rclone("copyto",str(copy),remote.rstrip("/")+"/"+digest+ext)
                                 with closing(connect()) as db, db:
                                     db.execute("INSERT OR IGNORE INTO uploaded VALUES(?,?)",(digest,remote))
-                        import_bytes(body,path.name,ext)
+                        import_bytes(body,path.name,ext,int(stat.st_mtime))
                         observed[path]=(stamp,True)
                 previous=observed
                 if remote:
@@ -333,7 +396,7 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                         body=rclone("cat",remote.rstrip("/")+"/"+name).stdout
                         if len(body)!=item["Size"]:
                             continue
-                        import_bytes(body,name,ext)
+                        import_bytes(body,name,ext,int(datetime.fromisoformat(item["ModTime"].replace("Z","+00:00")).timestamp()) if item.get("ModTime") else None)
                         with closing(connect()) as db, db:
                             db.execute("INSERT OR IGNORE INTO uploaded VALUES(?,?)",(key,"read:"+remote))
                 error=""
@@ -347,6 +410,8 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
 
     from avisos import register as mobile_routes
     mobile_routes(app,database,collect_now.set)
+    from novedades_publicas import register as version_routes
+    version_routes(app,connect)
     wake_accounts=start_channels(connect,data_dir)
     Thread(target=analysis_worker,daemon=True,name="analisis-local").start()
     Thread(target=sync_worker,daemon=True,name="fuentes").start()

@@ -26,7 +26,7 @@ def exchange(fields):
         return json.load(reply)
 
 
-def authorize(file):
+def authorize(file,key='google-tasks',scope=SCOPE):
     client=json.loads(file.read_text('utf-8'))['installed']
     verifier=secrets.token_urlsafe(64)
     state=secrets.token_urlsafe(24)
@@ -45,7 +45,7 @@ def authorize(file):
         redirect=f'http://127.0.0.1:{server.server_port}/'
         challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
         address='https://accounts.google.com/o/oauth2/v2/auth?'+urlencode(dict(client_id=client['client_id'],
-            response_type='code',scope=SCOPE,redirect_uri=redirect,state=state,code_challenge=challenge,
+            response_type='code',scope=scope,redirect_uri=redirect,state=state,code_challenge=challenge,
             code_challenge_method='S256',access_type='offline',prompt='consent'))
         webbrowser.open(address)
         server.timeout=2
@@ -55,15 +55,15 @@ def authorize(file):
     settings={k:client[k] for k in ('client_id','client_secret')}
     reply=exchange(settings|dict(grant_type='authorization_code',code=server.result['code'][0],
                                   redirect_uri=redirect,code_verifier=verifier))
-    store_password('google-tasks',json.dumps(settings|{'refresh_token':reply['refresh_token']}))
+    store_password(key,json.dumps(settings|{'refresh_token':reply['refresh_token']}))
 
 
-def service():
-    config=json.loads(password_for('google-tasks'))
+def service(key='google-tasks',root=ROOT):
+    config=json.loads(password_for(key))
     bearer=exchange(config|{'grant_type':'refresh_token'})['access_token']
     def api(path,method='GET',body=None):
         data=json.dumps(body).encode() if body is not None else None
-        req=Request(ROOT+path,data=data,method=method,headers={'Authorization':'Bearer '+bearer,'Content-Type':'application/json'})
+        req=Request(root+path,data=data,method=method,headers={'Authorization':'Bearer '+bearer,'Content-Type':'application/json'})
         with urlopen(req,timeout=30) as reply:return json.load(reply)
     return api
 

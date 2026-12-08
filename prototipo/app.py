@@ -1,4 +1,5 @@
 import argparse
+from datetime import datetime
 import hashlib
 import hmac
 import io
@@ -89,20 +90,23 @@ def create_app(data_dir, config):
                     UPDATE recordings SET transcript = ?, status = ?, error = ? WHERE digest = ?
                 """, (transcript, status, error, digest))
 
-    def queue_recording(audio_bytes, name, extension, language):
+    def queue_recording(audio_bytes, name, extension, language, captured=None):
         digest = hashlib.sha256(audio_bytes).hexdigest()
         with closing(sqlite3.connect(database)) as connection, connection:
             connection.execute("""
-                INSERT INTO recordings (digest, title, wav, transcript, summary, extension, language, status, imported)
-                VALUES (?, ?, ?, '', '', ?, ?, 'queued',unixepoch())
+                INSERT INTO recordings (digest, title, wav, transcript, summary, extension, language, status, imported,captured)
+                VALUES (?, ?, ?, '', '', ?, ?, 'queued',unixepoch(),?)
                 ON CONFLICT(digest) DO UPDATE SET status = 'queued', language = excluded.language
                 WHERE recordings.status = 'prepared'
-            """, (digest, name, audio_bytes, extension, language))
+            """, (digest, name, audio_bytes, extension, language,captured))
         wake_worker.set()
         return digest
 
     def save_recording(audio_bytes, name, extension, language):
-        digest = queue_recording(audio_bytes, name, extension, language)
+        value=request.form.get('captured','')
+        try:stamp=int(datetime.fromisoformat(value).timestamp()) if value else None
+        except ValueError:abort(400)
+        digest = queue_recording(audio_bytes,name,extension,language,stamp)
         return redirect(url_for("index", digest=digest), code=303)
 
     def find_recording(digest):
@@ -136,7 +140,7 @@ def create_app(data_dir, config):
     @app.after_request
     def prevent_external_content(response):
         response.headers["Content-Security-Policy"] = (
-            "default-src 'none'; style-src 'self'; media-src 'self'; script-src 'self'; connect-src 'self'; "
+            "default-src 'none'; img-src 'self'; style-src 'self'; media-src 'self'; script-src 'self'; connect-src 'self'; "
             "form-action 'self'; frame-ancestors 'none'"
         )
         response.headers["X-Content-Type-Options"] = "nosniff"

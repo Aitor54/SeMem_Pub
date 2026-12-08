@@ -78,6 +78,9 @@ def register(app,database,wake):
                 WHERE e.id>? ORDER BY e.id LIMIT 50""",(cursor,)).fetchall()
             events=[{'id':r['id'],'title':r['audio'] or r['message'] or 'Resumen','text':r['summary'][:500],
                      'path':('/grabaciones/' if r['audio'] else '/mensajes/')+r['digest']} for r in rows]
+            for event,r in zip(events,rows):
+                if r['digest'].startswith('release-'):
+                    event.update(title='Actualización de SeMem',path='/version/'+r['digest'][8:])
             reminders=[dict(r) for r in db.execute("""SELECT r.id,t.title,r.task,r.due FROM reminders r JOIN tasks t ON t.id=r.task
                  WHERE r.due>=? ORDER BY r.due""",(int(time.time())-86400,))]
         return {'events':events,'reminders':reminders,'more':len(events)==50},200,{'Cache-Control':'no-store'}

@@ -115,7 +115,7 @@ def register(app,database):
     @app.route('/grabaciones/<digest>/voces',methods=['GET','POST'])
     def voices(digest):
         with closing(connect()) as db,db:
-            rec=db.execute('SELECT title,status FROM recordings WHERE digest=?',(digest,)).fetchone()
+            rec=db.execute('SELECT title,status,contact,owner FROM recordings WHERE digest=?',(digest,)).fetchone()
             if rec is None:abort(404)
             job=db.execute('SELECT status FROM voice_jobs WHERE digest=?',(digest,)).fetchone()
             if request.method=='POST':
@@ -133,8 +133,9 @@ def register(app,database):
                 if t['vector'] and (t['speaker'] not in best or t['end']-t['start']>best[t['speaker']][0]):
                     best[t['speaker']]=(t['end']-t['start'],t['vector'])
             suggestions={sp:guess(v[1],refs) for sp,v in best.items() if sp not in labels}
+            display={r[0]:r[1] for r in db.execute('SELECT speaker,name FROM effective_voices WHERE digest=? AND name IS NOT NULL',(digest,))}
         return render_template('voces.html',rec=rec,digest=digest,rows=rows,labels=labels,
-                               suggestions=suggestions,status=job[0] if job else 'sin analizar')
+                               display=display,suggestions=suggestions,status=job[0] if job else 'sin analizar')
 
     @app.post('/grabaciones/<digest>/voces/<int:speaker>')
     def name_voice(digest,speaker):
@@ -146,5 +147,6 @@ def register(app,database):
                 db.execute('INSERT OR REPLACE INTO voice_names VALUES(?,?,?)',(digest,speaker,name))
             else:
                 db.execute('DELETE FROM voice_names WHERE digest=? AND speaker=?',(digest,speaker))
+            db.execute('DELETE FROM analyses WHERE digest=?',(digest,))
         return redirect(url_for('voices',digest=digest),303)
     Thread(target=worker,daemon=True,name='hablantes').start()
