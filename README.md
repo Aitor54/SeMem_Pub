@@ -1,19 +1,21 @@
 # Segunda Memoria (SeMem)
 
-**Segunda Memoria te ayuda a recordar lo que hablaste, lo que acordaste y lo que sigue pendiente.** Convierte tus grabaciones de llamadas y reuniones en un archivo que puedes consultar desde el PC o el móvil. Días después puedes preguntar «¿De cuánto era el presupuesto?», leer la respuesta junto a la frase de la llamada y ver quién se comprometió a enviarlo.
+**Segunda Memoria reúne tus compromisos en un solo apartado de Tareas.** La idea es que puedas abrir esa lista y saber qué queda por hacer, aunque el encargo empezara en una llamada, continuara por correo y se confirmara por WhatsApp. Tú sigues el asunto sin tener que recordar por qué canal llegó cada novedad.
 
-Si en una llamada posterior alguien confirma el envío, SeMem puede relacionar esa novedad con la tarea que ya tenías. Así puedes seguir un mismo asunto a través de varias conversaciones y volver al audio cuando necesites comprobar un detalle.
+Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem crea la tarea **Enviar el presupuesto**. Si más tarde Clara confirma «ya lo he enviado», SeMem reconoce que habla del mismo encargo y añade la confirmación a la tarea existente. Si además promete «mañana te mando los planos», eso sí es **una tarea nueva**. Cada compromiso o avance queda vinculado al fragmento de la conversación que lo respalda.
+
+**Qué puedes usar hoy.** El prototipo 0.4.0 ya crea y actualiza tareas a partir de grabaciones de llamadas y reuniones. También permite reproducir el audio, leer su transcripción y resumen, y hacer preguntas sobre lo hablado. **La incorporación directa de correos y chats de WhatsApp a esa misma lista está pendiente en la edición pública.**
 
 **[Descargar para Windows 11 (ZIP, 1,26 GB)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.4.0/SeMem_Pub-0.4.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.4.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.4.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.4.0)
 
-## Qué puedes hacer con tus grabaciones
+## Cómo te ayuda en el día a día
 
 | Cuando necesitas… | Qué puedes hacer en SeMem |
 | --- | --- |
-| Recordar una conversación larga | Lee el resumen y abre la transcripción completa o reproduce el audio para recuperar el contexto. |
-| Recuperar un dato concreto | Haz una pregunta sobre la grabación. La respuesta incluye el fragmento que la respalda. Si el dato no consta, la aplicación te lo indica. |
 | Saber qué quedó pendiente | Abre **Tareas** para ver los compromisos detectados y la cita de la llamada en que se acordaron. |
 | Seguir un asunto entre llamadas | Cuando llega otra grabación, SeMem revisa si aporta un avance o una confirmación sobre una tarea existente y conserva la nueva evidencia. |
+| Recordar una conversación larga | Lee el resumen y abre la transcripción completa o reproduce el audio para recuperar el contexto. |
+| Recuperar un dato concreto | Haz una pregunta sobre la grabación. La respuesta incluye el fragmento que la respalda. Si el dato no consta, la aplicación te lo indica. |
 | Incorporar llamadas sin importar cada archivo a mano | La aplicación Android puede vigilar una carpeta del Xiaomi y enviar grabaciones nuevas a tu Google Drive. Admite también una cuenta opcional de PLAUD y muestra un historial de subidas y problemas. El PC procesa los audios que encuentra en la carpeta configurada. |
 | Consultarlo fuera de casa o de la oficina | Activa el acceso privado con Tailscale para abrir la misma web desde el móvil mientras el PC está encendido y SeMem está en marcha. |
 
