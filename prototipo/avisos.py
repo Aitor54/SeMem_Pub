@@ -12,7 +12,7 @@ def fingerprint(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def register(app,database):
+def register(app,database,wake):
     def connect():
         db=sqlite3.connect(database,timeout=30)
         db.row_factory=sqlite3.Row
@@ -57,6 +57,14 @@ def register(app,database):
             db.execute('INSERT INTO mobile_clients(token,created) VALUES(?,?)',(fingerprint(token),int(time.time())))
             last=db.execute('SELECT COALESCE(MAX(id),0) FROM mobile_events').fetchone()[0]
         return {'token':token,'cursor':last},201,{'Cache-Control':'no-store'}
+
+    @app.post('/api/movil/subida')
+    def uploaded_mobile():
+        header=request.headers.get('Authorization','')
+        with closing(connect()) as db:
+            if not header.startswith('Bearer ') or not db.execute('SELECT 1 FROM mobile_clients WHERE token=?',(fingerprint(header[7:]),)).fetchone():abort(401)
+        wake()
+        return {'recogida':'solicitada'},202
 
     @app.get('/api/movil/avisos')
     def mobile_feed():

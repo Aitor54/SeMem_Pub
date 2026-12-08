@@ -58,7 +58,7 @@ def voices(root):
 
 def verify(args):
     assert not ctypes.windll.shell32.IsUserAnAdmin()
-    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.7.0-Windows-x64.zip'
+    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.8.0-Windows-x64.zip'
     with TemporaryDirectory(prefix='SeMem funciones ') as tmp:
         root=Path(tmp);pkg=root/'zip';local=root/'local';roaming=root/'roaming'
         with zipfile.ZipFile(archive) as z:z.extractall(pkg)

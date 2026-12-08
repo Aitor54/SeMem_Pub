@@ -58,22 +58,53 @@ def normalize_audio(recording, extension, target):
     target.seek(0)
 
 
-def transcribe(recording, extension, language):
-    # Use a binary pipe and relative model name so Unicode Windows user paths are kept out of CLI arguments.
+def transcribe(recording, extension, language, checkpoint=None):
     with TemporaryFile(mode="w+b") as normalized:
         normalize_audio(recording, extension, normalized)
-        try:
-            completed = subprocess.run([
-                ENGINE / "whisper-cli.exe", "-m", "ggml-base-q5_1.bin", "-ng", "-sns", "-otxt", "-of", "-",
-                "-t", str(min(os.cpu_count() or 1, 4)), "-l", language, "-f", "-",
-            ], cwd=ENGINE, stdin=normalized, capture_output=True, check=True, timeout=3600,
-                creationflags=subprocess.CREATE_NO_WINDOW)
-        except subprocess.TimeoutExpired as error:
-            raise TranscriptionError("La transcripción tardó demasiado. Prueba con una grabación más corta.") from error
-        except (OSError, subprocess.CalledProcessError) as error:
-            raise TranscriptionError("No se pudo ejecutar el modelo local. Reintenta o reinstala el paquete.") from error
+        if checkpoint is None:
+            return infer(normalized,language)
+        import sqlite3
+        database,digest=checkpoint
+        # The version identifies the ASR model, normalization and chunk duration.
+        key=f"whisper-base-q5-v1/180/{language}"
+        with closing(sqlite3.connect(database,timeout=30)) as db, wave.open(normalized,'rb') as audio:
+            with db:
+                db.execute("""CREATE TABLE IF NOT EXISTS asr_chunks(digest TEXT,model TEXT,part INTEGER,text TEXT,
+                    PRIMARY KEY(digest,model,part))""")
+            lines=[]
+            for part in range((audio.getnframes()+180*SAMPLE_RATE-1)//(180*SAMPLE_RATE)):
+                raw=audio.readframes(180*SAMPLE_RATE)
+                cached=db.execute('SELECT text FROM asr_chunks WHERE digest=? AND model=? AND part=?',(digest,key,part)).fetchone()
+                if cached:
+                    lines.append(cached[0])
+                    continue
+                with TemporaryFile(mode='w+b') as clip:
+                    with wave.open(clip,'wb') as out:
+                        out.setparams((1,2,SAMPLE_RATE,0,'NONE','not compressed'))
+                        out.writeframes(raw)
+                    clip.seek(0)
+                    text=infer(clip,language,allow_empty=True)
+                with db:
+                    db.execute('INSERT OR REPLACE INTO asr_chunks VALUES(?,?,?,?)',(digest,key,part,text))
+                lines.append(text)
+        result='\n'.join(filter(None,lines))
+        if not result:raise TranscriptionError("El modelo no encontró voz para transcribir.")
+        return result
+
+
+def infer(normalized,language,allow_empty=False):
+    try:
+        completed = subprocess.run([
+            (ENGINE / "whisper-cli.exe" if os.name=="nt" else "whisper-cli"), "-m", "ggml-base-q5_1.bin", "-ng", "-sns", "-otxt", "-of", "-",
+            "-t", str(min(os.cpu_count() or 1, 4)), "-l", language, "-f", "-",
+        ], cwd=ENGINE, stdin=normalized, capture_output=True, check=True, timeout=3600,
+            creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+    except subprocess.TimeoutExpired as error:
+        raise TranscriptionError("La transcripción tardó demasiado. Prueba con una grabación más corta.") from error
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise TranscriptionError("No se pudo ejecutar el modelo local. Reintenta o reinstala el paquete.") from error
     lines = [line.strip() for line in completed.stdout.decode("utf-8-sig", errors="replace").splitlines()]
     transcript = "\n".join(line for line in lines if line)
-    if not transcript:
+    if not transcript and not allow_empty:
         raise TranscriptionError("El modelo no encontró voz para transcribir.")
     return transcript

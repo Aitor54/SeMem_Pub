@@ -17,7 +17,8 @@ from teams import TeamsError
 
 
 def configure():
-    config = Path(os.environ['LOCALAPPDATA'])/'SeMem_Pub/config.json'
+    from plataforma import config_path
+    config = config_path()
     directory = Path(json.loads(config.read_text(encoding='utf-8'))['data_dir'])
     with closing(sqlite3.connect(directory/'archivo.sqlite3',timeout=30)) as db:
         schema(db)

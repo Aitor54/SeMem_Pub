@@ -1,3 +1,4 @@
+import os
 import json
 import re
 import subprocess
@@ -20,12 +21,12 @@ def generate(instruction, data, schema):
         (folder / "texto.txt").write_text(prompt, encoding="utf-8")
         (folder / "schema.json").write_text(json.dumps(schema), encoding="utf-8")
         result = subprocess.run([
-            ENGINE / "llama-completion.exe", "-m", MODEL, "--offline", "-ngl", "0", "-t", "6",
+            (ENGINE / "llama-completion.exe" if os.name=="nt" else "llama-completion"), "-m", MODEL, "--offline", "-ngl", "0", "-t", "6",
             "-c", "8192", "-n", "512", "--temp", "0", "--seed", "1", "--no-warmup",
             "-no-cnv", "--no-display-prompt", "-f", folder.name + "/texto.txt",
             "-jf", folder.name + "/schema.json",
         ], cwd=ENGINE, stdin=subprocess.DEVNULL, capture_output=True, timeout=240,
-            creationflags=subprocess.CREATE_NO_WINDOW, check=True)
+            creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0), check=True)
     output = result.stdout.decode("utf-8", errors="replace")
     return json.JSONDecoder().raw_decode(output[output.index("{"):])[0]
 

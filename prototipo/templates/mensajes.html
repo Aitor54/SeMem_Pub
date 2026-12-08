@@ -10,4 +10,4 @@
 {% if message.error %}<p>{{message.error}}</p><form method="post" action="{{url_for('retry_message',digest=message.digest)}}"><input type="hidden" name="token" value="{{config.CSRF_TOKEN}}"><button>Reintentar análisis</button></form>
 {% elif message.summary %}<h3>Resumen local</h3><p>{{message.summary}}</p>{% else %}<p>Análisis pendiente.</p>{% endif %}</article>{% endif %}
 <h2>Mensajes recientes</h2>{% for item in recent %}<p><a href="{{url_for('messages',digest=item.digest)}}">{{item.title}}</a> · {{item.channel}} · {{item.author}}</p>{% else %}<p>Todavía no hay mensajes sincronizados.</p>{% endfor %}
-</main></html>
+{% for c in scopes %}<form method="post" action="/cuentas/ambito"><input type="hidden" name="token" value="{{config.CSRF_TOKEN}}"><input type="hidden" name="account" value="{{c.id}}"><label>Ámbito de {{c.label}}<select name="area">{% for a in ('Sin clasificar','Personal','Laboral') %}<option {{'selected' if c.area==a}}>{{a}}</option>{% endfor %}</select></label><button>Guardar ámbito para próximas entradas</button></form>{% endfor %}</main></html>

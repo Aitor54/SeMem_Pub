@@ -25,16 +25,18 @@ def transform(data, encrypt):
 
 
 def location(account):
-    return Path(os.environ['LOCALAPPDATA'])/'SeMem_Pub'/'credenciales'/account
+    from plataforma import config_path
+    return config_path().parent/'credenciales'/account
 
 
 def store_password(account, password):
     path = location(account)
-    path.parent.mkdir(parents=True,exist_ok=True)
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     with NamedTemporaryFile(dir=path.parent,delete=False) as file:
-        file.write(transform(password.encode(),True))
+        file.write(transform(password.encode(),True) if os.name=="nt" else password.encode())
     Path(file.name).replace(path)
 
 
 def password_for(account):
-    return transform(location(account).read_bytes(),False).decode()
+    data=location(account).read_bytes()
+    return (transform(data,False) if os.name=="nt" else data).decode()

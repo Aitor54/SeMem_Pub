@@ -8,7 +8,7 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 
 **Microsoft Teams.** Puedes incorporar chats, publicaciones y respuestas de canales y reuniones del calendario a las que tenga acceso tu cuenta. SeMem lee las transcripciones disponibles y procesa grabaciones accesibles con Whisper local. Si un chat abre un encargo y más tarde se confirma en una reunión, ambos pueden aportar evidencia a la misma tarea. [Conectar Microsoft Teams](prototipo/TEAMS.txt)
 
-**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.7.0/SeMem_Pub-0.7.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.7.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.7.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.7.0)
+**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.8.0/SeMem_Pub-0.8.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.8.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.8.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.8.0)
 
 ## Cómo te ayuda en el día a día
 
@@ -28,6 +28,14 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 3. Abre **Tareas**. Podrás ver el compromiso de Clara y la frase que lo originó. Para probarlo con otro audio, pulsa **Importar y transcribir**.
 
 ![Ficha de la llamada ficticia del Taller Luna con la transcripción, el resumen y la respuesta a la pregunta sobre el presupuesto.](docs/grabacion-de-ejemplo.png)
+
+## Fichas personales, laborales y revisiones desde el chat
+
+En **Correo, WhatsApp y Teams**, elige el ámbito de cada cuenta. Las próximas entradas de esa cuenta irán a **Personal** o **Laboral**. Para fuentes mixtas deja **Sin clasificar**: la IA intentará clasificar el encargo y podrás corregirlo. En **Tareas** filtra por ámbito y estado. Una confirmación con evidencia puede cerrar la ficha. Puedes corregir el estado manualmente; una noticia anterior conserva su cita y respeta la decisión posterior. Las fichas de versiones anteriores se conservan y puedes asignarles ámbito.
+
+Desde **Chat y revisiones**, pregunta por el archivo o pide una revisión puntual de cinco minutos, una hora o integral. La revisión solicita la recogida de las cuentas activas, procesa el material disponible y deja el resultado y los enlaces en el historial. Guardar una nota nueva también solicita una revisión corta. Actualiza la página para ver el resultado. Una petición repetida desde el mismo formulario conserva su identificador.
+
+**Google Tasks.** Puedes consultar todas tus listas, previsualizar la publicación de una ficha y confirmar su creación o actualización. **Linux/GX10.** Se incluye un instalador nativo para un servidor Linux x86-64 o ARM64 con copias y restauración. [Instrucciones de Google Tasks y despliegue Linux](servidor-linux/README.md)
 
 ## Encontrar un asunto y reconocer quién habló
 
@@ -70,6 +78,6 @@ El APK requiere **Android 10 o superior** y también está incluido en el ZIP de
 
 ## Estado y desarrollo
 
-**0.7.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. Se han probado la búsqueda y la identificación con datos sintéticos, la entrega de avisos y recordatorios en un emulador Android y la restauración en un segundo perfil aislado. El APK está firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
+**0.8.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. Se han probado la búsqueda y la identificación con datos sintéticos, la entrega de avisos y recordatorios en un emulador Android y la restauración en un segundo perfil aislado. El APK está firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
 
 El [código del prototipo y sus pruebas](prototipo/) y el [código de Android](android/) están en este repositorio. Para construir el ZIP en Windows ejecuta `python -B prototipo/empaquetar.py` con una voz española de Windows, el runtime de Visual C++ y rclone disponibles. Para ejecutar la prueba del instalador usa `python -X utf8 -B prototipo/verificar.py` con Playwright y Edge. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Modelo Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)

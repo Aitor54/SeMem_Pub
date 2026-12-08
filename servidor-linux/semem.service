@@ -1,0 +1,13 @@
+[Unit]
+Description=Segunda Memoria
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/semem-0.8/iniciar %h/CopiasSeMem
+Restart=on-failure
+UMask=0077
+
+[Install]
+WantedBy=default.target

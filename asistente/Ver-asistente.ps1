@@ -141,7 +141,7 @@ $controls.Next.Add_Click({
 $controls.Cancel.Add_Click({ $window.Close() })
 
 if ($Install) {
-    $controls.Edition.Text = 'Instalador 0.7.0'
+    $controls.Edition.Text = 'Instalador 0.8.0'
     $controls.ReviewHint.Text = $controls.ReviewHint.Tag
     $recommended = Join-Path $env:LOCALAPPDATA 'SeMem_Pub\Datos'
     $controls.DefaultPath.Text = $recommended

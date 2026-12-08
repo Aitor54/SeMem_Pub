@@ -3,7 +3,7 @@ import hashlib
 import hmac
 import io
 import json
-import msvcrt
+from plataforma import lock as lock_file_handle
 import re
 import secrets
 import sqlite3
@@ -39,6 +39,7 @@ def create_app(data_dir, config):
     database = data_dir / "archivo.sqlite3"
     wake_worker = Event()
     migrations = {
+        "imported": "ALTER TABLE recordings ADD COLUMN imported INTEGER",
         "extension": "ALTER TABLE recordings ADD COLUMN extension TEXT NOT NULL DEFAULT '.wav'",
         "language": "ALTER TABLE recordings ADD COLUMN language TEXT NOT NULL DEFAULT 'es'",
         "status": "ALTER TABLE recordings ADD COLUMN status TEXT NOT NULL DEFAULT 'prepared'",
@@ -75,7 +76,7 @@ def create_app(data_dir, config):
             digest, audio_bytes, extension, language = job
             transcript, error = "", ""
             try:
-                transcript = transcribe(audio_bytes, extension, language)
+                transcript = transcribe(audio_bytes, extension, language,(database,digest))
                 status = "done"
             except TranscriptionError as failure:
                 status, error = "failed", str(failure)
@@ -92,8 +93,8 @@ def create_app(data_dir, config):
         digest = hashlib.sha256(audio_bytes).hexdigest()
         with closing(sqlite3.connect(database)) as connection, connection:
             connection.execute("""
-                INSERT INTO recordings (digest, title, wav, transcript, summary, extension, language, status)
-                VALUES (?, ?, ?, '', '', ?, ?, 'queued')
+                INSERT INTO recordings (digest, title, wav, transcript, summary, extension, language, status, imported)
+                VALUES (?, ?, ?, '', '', ?, ?, 'queued',unixepoch())
                 ON CONFLICT(digest) DO UPDATE SET status = 'queued', language = excluded.language
                 WHERE recordings.status = 'prepared'
             """, (digest, name, audio_bytes, extension, language))
@@ -127,7 +128,7 @@ def create_app(data_dir, config):
 
     @app.before_request
     def validate_form():
-        if request.method == "POST" and request.endpoint != "pair_mobile":
+        if request.method == "POST" and request.endpoint not in ("pair_mobile","uploaded_mobile"):
             submitted = request.form.get("token", "").encode("utf-8")
             if not hmac.compare_digest(submitted, app.config["CSRF_TOKEN"].encode("ascii")):
                 abort(403)
@@ -232,7 +233,7 @@ def main():
     data_dir.mkdir(parents=True, exist_ok=True)
     with (data_dir / "aplicacion.lock").open("a+b") as lock_file:
         try:
-            msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+            lock_file_handle(lock_file)
         except OSError:
             raise SystemExit("Segunda Memoria ya está abierta con esa carpeta de datos.") from None
         app = create_app(data_dir, config)

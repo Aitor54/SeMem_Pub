@@ -35,7 +35,7 @@ def encode(texts, prefix):
     return (pooled/np.maximum(np.linalg.norm(pooled,axis=1,keepdims=True),1e-12)).astype('<f4')
 
 
-def search(database, query):
+def search(database, query, channel="", person="", since="", until=""):
     import numpy as np
     with _lock, closing(sqlite3.connect(database,timeout=30)) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS semantic_chunks
@@ -45,16 +45,22 @@ def search(database, query):
             last=''
             while True:
                 batch=db.execute("""SELECT * FROM (
-                    SELECT digest AS source,title,transcript,channel FROM analysis_sources WHERE status='done'
+                    SELECT r.digest AS source,r.title,r.transcript,r.channel,m.author AS person,
+                    coalesce(m.sent,a.imported) AS stamp FROM analysis_sources r LEFT JOIN messages m USING(digest)
+                    LEFT JOIN recordings a USING(digest) WHERE r.status='done'
+                    UNION ALL SELECT 'turn/'||v.digest||'/'||v.rowid,a.title,v.text,'Grabación',n.name,a.imported
+                    FROM voice_turns v JOIN recordings a USING(digest) LEFT JOIN voice_names n USING(digest,speaker) WHERE v.text<>''
                     UNION ALL SELECT 'task/'||t.id,t.title,t.title||' '||COALESCE(
-                    (SELECT content FROM task_notes WHERE task=t.id ORDER BY id DESC LIMIT 1),''),'Tarea' FROM tasks t
-                    ) WHERE source>? ORDER BY source LIMIT 32""",(last,)).fetchall()
+                    (SELECT content FROM task_notes WHERE task=t.id ORDER BY id DESC LIMIT 1),''),'Tarea',NULL,NULL FROM tasks t
+                    ) WHERE source>? AND (?='' OR channel=?) AND (?='' OR instr(lower(person),lower(?))>0)
+                    AND (?='' OR date(stamp,'unixepoch','localtime')>=?) AND (?='' OR date(stamp,'unixepoch','localtime')<=?)
+                    ORDER BY source LIMIT 32""",(last,channel,channel,person,person,since,since,until,until)).fetchall()
                 if not batch:return
                 yield from batch
                 last=batch[-1][0]
         scores=[]
         needle=encode([query],'query: ')[0]
-        for source,title,body,channel in documents():
+        for source,title,body,source_channel,author,stamp in documents():
             version=hashlib.sha256((VERSION+'\0'+title+'\0'+body).encode()).hexdigest()
             cached=db.execute('SELECT chunk,vector FROM semantic_chunks WHERE source=? AND version=? ORDER BY part',
                               (source,version)).fetchall()
@@ -71,7 +77,8 @@ def search(database, query):
                                    [(source,idx,version,chunk,raw) for idx,(chunk,raw) in enumerate(cached)])
             if cached:
                 score,best=max((float(needle@np.frombuffer(raw,'<f4')),chunk) for chunk,raw in cached)
-                scores.append((score,source,title,best,channel))
+                if score>=0.80:
+                    scores.append((score,source,title,best,source_channel))
         return sorted(scores,reverse=True)[:12]
 
 
@@ -79,5 +86,9 @@ def register(app,database):
     @app.get('/buscar')
     def semantic_search():
         query=request.args.get('q','').strip()[:500]
-        results=search(database,query) if query else []
-        return render_template('buscar.html',query=query,results=results)
+        filters={k:request.args.get(k,'').strip()[:100] for k in ('channel','person','since','until')}
+        results=search(database,query,**filters) if query else []
+        with closing(sqlite3.connect(database)) as db:
+            times={s:db.execute('SELECT start FROM voice_turns WHERE rowid=? AND digest=?',(s.split('/')[2],s.split('/')[1])).fetchone()[0]
+                   for _,s,*_ in results if s.startswith('turn/')}
+        return render_template('buscar.html',query=query,results=results,times=times)

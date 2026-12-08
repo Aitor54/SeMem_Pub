@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 import logging
-import msvcrt
+from plataforma import lock as lock_file_handle
 import shutil
 import sqlite3
 import time
@@ -60,7 +60,7 @@ def restore(folder,data_dir,destination):
     target=data_dir/DB
     with (data_dir/'aplicacion.lock').open('a+b') as lock,closing(read_db(src)) as source:
         lock.seek(0)
-        try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        try:lock_file_handle(lock)
         except OSError:raise ValueError('Cierra el servidor y la aplicación antes de restaurar.') from None
         integrity(source)
         if src.resolve()==target.resolve():raise ValueError('Origen y destino coinciden.')

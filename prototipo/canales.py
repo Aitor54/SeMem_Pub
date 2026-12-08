@@ -1,3 +1,4 @@
+import os
 """Fuentes de texto de la edición pública. Cada cuenta tiene su propio cursor."""
 import email
 import hashlib
@@ -13,10 +14,10 @@ from datetime import datetime, timezone
 from email import policy
 from html.parser import HTMLParser
 from pathlib import Path
-from threading import Thread
+from threading import Event, Lock, Thread
 from tempfile import TemporaryDirectory
 
-WACLI = Path(__file__).with_name("wacli.exe")
+WACLI = (Path(__file__).with_name("wacli.exe") if os.name=="nt" else "wacli")
 MAX_MAIL = 16 * 1024 * 1024
 
 
@@ -187,7 +188,7 @@ def voice_notes(db, account, store):
                     subprocess.run([WACLI,'--store',store,'media','download','--chat',job['chat'],
                                     '--id',job['mid'],'--output',path],check=True,timeout=90,
                                    stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
-                                   creationflags=subprocess.CREATE_NO_WINDOW)
+                                   creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 if not 0<path.stat().st_size<=MAX_BYTES:
                     raise ValueError('Tamaño de audio no admitido')
                 text = transcribe(path.read_bytes(),job['extension'],'auto')
@@ -220,12 +221,21 @@ def sync_account(db, account, directory):
             voice_notes(db,account,store)
         subprocess.run([WACLI,'--store',store,'sync','--once','--idle-exit','5s','--presence-mode','quiet'],
                        check=True,timeout=90,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+                       stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         whatsapp_index(db,account,store)
         voice_notes(db,account,store)
 
 
 def start_channels(connect, directory):
+    signals={}
+    guard=Lock()
+    def event(account_id):
+        with guard:
+            return signals.setdefault(account_id,Event())
+    def wake():
+        with closing(connect()) as db:
+            for (identifier,) in db.execute('SELECT id FROM channels WHERE enabled=1'):
+                event(identifier).set()
     def run(account_id):
         while True:
             with closing(connect()) as db:
@@ -240,7 +250,9 @@ def start_channels(connect, directory):
                     error = str(exc) if isinstance(exc,TeamsError) else 'Revisa la conexión y la autorización de la cuenta. '+type(exc).__name__
                 with db:
                     db.execute('UPDATE channels SET checked=?,error=? WHERE id=?',(int(time.time()),error,account_id))
-            time.sleep(300 if account['kind']=='Teams' else 60)
+            signal=event(account_id)
+            signal.wait(300 if account['kind']=='Teams' else 60)
+            signal.clear()
 
     def supervise():
         workers = {}
@@ -253,3 +265,4 @@ def start_channels(connect, directory):
                     workers[identifier].start()
             time.sleep(10)
     Thread(target=supervise,daemon=True,name='cuentas').start()
+    return wake

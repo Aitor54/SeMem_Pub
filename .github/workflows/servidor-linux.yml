@@ -1,0 +1,31 @@
+name: Prueba del servidor Linux
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y cmake g++ libcurl4-openssl-dev python3-venv rclone
+      - name: Preparar modelos públicos y motores ARM64
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEMEM_JOBS: "4"
+        run: |
+          gh release download v0.7.0 -p '*Windows-x64.zip' -D "$RUNNER_TEMP"
+          bash servidor-linux/instalar.sh "$RUNNER_TEMP/semem" "$RUNNER_TEMP/SeMem_Pub-0.7.0-Windows-x64.zip"
+      - name: Validar tareas, chat, reinicio de transcripción y copia del servidor
+        run: |
+          set -eu
+          base="$RUNNER_TEMP/semem"
+          export PATH="$base/bin:$PATH"
+          mkdir "$RUNNER_TEMP/archivo-ficticio"
+          "$base/venv/bin/python" "$base/app/verificar_paridad.py" "$RUNNER_TEMP/archivo-ficticio"
+          "$base/iniciar" "$RUNNER_TEMP/copias" &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..60}; do if curl -fsS http://127.0.0.1:18745/chat >/dev/null; then break; fi; sleep 2; done
+          curl -fsS http://127.0.0.1:18745/tareas >/dev/null
+          test -n "$(find "$RUNNER_TEMP/copias" -name manifest.json -print -quit)"

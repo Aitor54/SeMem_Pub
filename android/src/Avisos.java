@@ -67,6 +67,12 @@ public final class Avisos extends JobService {
         prefs(c).edit().clear().commit();
     }
 
+    static void uploaded(Context c) throws Exception {
+        SharedPreferences p=prefs(c);
+        String key=p.getString("key","");
+        if(!key.isEmpty())request(base(p.getString("base",""))+"/api/movil/subida",key,new JSONObject());
+    }
+
     static void channels(Context c){
         NotificationManager m=c.getSystemService(NotificationManager.class);
         m.createNotificationChannel(new NotificationChannel(CHANNEL,"Resúmenes",NotificationManager.IMPORTANCE_DEFAULT));
