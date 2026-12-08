@@ -38,7 +38,7 @@ def verify():
         local = staging / "Local"
         env = os.environ | {"APPDATA": str(roaming), "LOCALAPPDATA": str(local),
                             "PATH": str(Path(os.environ["SystemRoot"]) / "System32")}
-        with zipfile.ZipFile(root / "dist/SeMem_Pub-0.4.0-Windows-x64.zip") as archive:
+        with zipfile.ZipFile(root / "dist/SeMem_Pub-0.5.0-Windows-x64.zip") as archive:
             archive.extractall(package)
         install_package(package,env,False)
         shortcut = read_shortcut(roaming/"Microsoft/Windows/Start Menu/Programs/Segunda Memoria (prototipo).lnk",env)

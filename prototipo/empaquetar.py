@@ -16,7 +16,7 @@ PYTHON_SHA256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb3
 WHISPER_BUILD = "b5907"
 WHISPER_SHA256 = "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
 MODEL_SHA256 = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 
 def download(url, destination, expected_sha256=None):
@@ -87,6 +87,14 @@ def package(output):
         payload = working / "payload"
         payload.mkdir()
         runtime = payload / "runtime"
+        wa_zip = working / "whatsapp.zip"
+        download("https://github.com/openclaw/wacli/releases/download/v0.27.0/wacli_0.27.0_windows_amd64.zip",
+                 wa_zip,"99830875c8958455b2a41300483c6a2fcbe3e867ea579f545f1d3bff92e83c7d")
+        with zipfile.ZipFile(wa_zip) as bundle:
+            for source, target in (("wacli.exe","wacli.exe"),("LICENSE","LICENSE-wacli.txt")):
+                entry = next(name for name in bundle.namelist() if Path(name).name==source)
+                with bundle.open(entry) as src, (payload/target).open("wb") as dst:
+                    shutil.copyfileobj(src,dst)
         build_runtime(runtime, working)
         build_engine(payload / "engine", working)
         from paquete_texto import build_text_engine
@@ -96,7 +104,7 @@ def package(output):
             "--platform", "win_amd64", "--python-version", "3.13", "--only-binary=:all:",
             "--target", str(payload / "packages"), "-r", str(SOURCE / "requirements.txt"),
         ], check=True)
-        for name in ("app.py", "transcripcion.py", "flujo.py", "inteligencia.py", "movil.py", "ACCESO-MOVIL.txt"):
+        for name in ("app.py", "transcripcion.py", "flujo.py", "inteligencia.py", "movil.py", "canales.py", "configurar_canales.py", "credencial.py", "ACCESO-MOVIL.txt"):
             shutil.copyfile(SOURCE / name, payload / name)
         for name in ("templates", "static"):
             shutil.copytree(SOURCE / name, payload / name)

@@ -13,6 +13,7 @@ from threading import Thread
 
 from flask import abort, redirect, render_template, request, url_for
 from inteligencia import analyze, answer_question, clean, generate, object_schema, task_updates
+from canales import schema as channel_schema, start_channels
 from transcripcion import FORMATS, MAX_BYTES
 
 
@@ -34,19 +35,30 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
         """)
         if "kind" not in {r[1] for r in db.execute("PRAGMA table_info(evidence)")}:
             db.execute("ALTER TABLE evidence ADD COLUMN kind TEXT NOT NULL DEFAULT 'compromiso'")
+        channel_schema(db)
+
     def analyze_next():
         with closing(connect()) as db:
-            row = db.execute("""SELECT r.digest, r.transcript FROM recordings r LEFT JOIN analyses a ON a.digest=r.digest
+            row = db.execute("""SELECT r.digest, r.transcript FROM analysis_sources r LEFT JOIN analyses a ON a.digest=r.digest
                 WHERE r.status='done' AND r.transcript<>'' AND (a.source IS NULL OR a.source<>r.transcript)
-                ORDER BY r.rowid LIMIT 1""").fetchone()
+                ORDER BY r.seq,r.digest LIMIT 1""").fetchone()
             existing = db.execute("SELECT id,title FROM tasks ORDER BY id").fetchall()
         if not row:
             return False
         digest, transcript = row
         try:
             summary, tasks = analyze(transcript)
-            resolved = []
+            with closing(connect()) as db:
+                thread_tasks = db.execute("""SELECT DISTINCT t.id,t.title FROM messages cur
+                    JOIN messages prior ON prior.thread=cur.thread AND prior.account=cur.account
+                    JOIN evidence e ON e.digest=prior.digest JOIN tasks t ON t.id=e.task
+                    WHERE cur.digest=? AND prior.sent<=cur.sent AND prior.digest<>cur.digest""",(digest,)).fetchall()
+            updates = task_updates(transcript,existing,thread_tasks)
+            update_quotes = {clean(update[2]) for update in updates}
+            resolved = list(updates)
             for item in tasks:
+                if clean(item["cita"]) in update_quotes:
+                    continue
                 title = item["accion"].strip()
                 with closing(connect()) as db:
                     prior = db.execute("SELECT task FROM evidence WHERE quote=? COLLATE NOCASE LIMIT 1",(item["cita"],)).fetchone()
@@ -62,10 +74,9 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                             same = result["id"]
                             break
                 resolved.append((same,title,item["cita"],"compromiso"))
-            resolved.extend(task_updates(transcript,existing))
             with closing(connect()) as db, db:
                 db.execute("BEGIN IMMEDIATE")
-                current = db.execute("SELECT status,transcript FROM recordings WHERE digest=?", (digest,)).fetchone()
+                current = db.execute("SELECT status,transcript FROM analysis_sources WHERE digest=?", (digest,)).fetchone()
                 if tuple(current) != ("done",transcript):
                     return True
                 db.execute("DELETE FROM evidence WHERE digest=?", (digest,))
@@ -128,9 +139,31 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
     @app.get("/tareas")
     def task_list():
         with closing(connect()) as db:
-            tasks = db.execute("""SELECT t.id,t.title,e.quote,e.kind,r.title AS recording,r.digest FROM tasks t
-                JOIN evidence e ON e.task=t.id JOIN recordings r ON r.digest=e.digest ORDER BY t.id DESC,r.rowid DESC""").fetchall()
+            tasks = db.execute("""SELECT t.id,t.title,e.quote,e.kind,r.title AS recording,r.digest,r.channel,c.label FROM tasks t
+                JOIN evidence e ON e.task=t.id JOIN analysis_sources r ON r.digest=e.digest LEFT JOIN messages m ON m.digest=r.digest
+                LEFT JOIN channels c ON c.id=m.account ORDER BY t.id DESC,r.seq DESC""").fetchall()
         return render_template("tareas.html", tasks=tasks)
+
+    @app.get("/mensajes")
+    @app.get("/mensajes/<digest>")
+    def messages(digest=None):
+        with closing(connect()) as db:
+            accounts = db.execute("SELECT kind,label,enabled,datetime(checked,'unixepoch','localtime') AS checked,error,(SELECT COUNT(*) FROM voice_queue q WHERE q.account=channels.id) AS pending_voice FROM channels ORDER BY rowid").fetchall()
+            recent = db.execute("SELECT title,channel,author,digest FROM messages ORDER BY sent DESC,rowid DESC LIMIT 100").fetchall()
+            message = None
+            if digest:
+                message = db.execute("""SELECT m.*,c.label,a.summary,a.error FROM messages m
+                    JOIN channels c ON c.id=m.account LEFT JOIN analyses a ON a.digest=m.digest AND a.source=m.transcript
+                    WHERE m.digest=?""",(digest,)).fetchone()
+                if not message:
+                    abort(404)
+        return render_template("mensajes.html",accounts=accounts,recent=recent,message=message)
+
+    @app.post("/mensajes/<digest>/reintentar")
+    def retry_message(digest):
+        with closing(connect()) as db, db:
+            db.execute("DELETE FROM analyses WHERE digest=? AND error<>'' AND digest IN (SELECT digest FROM messages)",(digest,))
+        return redirect(url_for("messages",digest=digest),code=303)
 
     drive_config = data_dir / "rclone.conf"
     def rclone(*arguments):
@@ -231,5 +264,6 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                 db.execute("UPDATE flow_settings SET error=? WHERE id=1 AND error<>?",(error,error))
             time.sleep(10)
 
+    start_channels(connect,data_dir)
     Thread(target=analysis_worker,daemon=True,name="analisis-local").start()
     Thread(target=sync_worker,daemon=True,name="fuentes").start()

@@ -106,7 +106,7 @@ def answer_question(transcript, question):
     return findings
 
 
-def task_updates(transcript, existing):
+def task_updates(transcript, existing, thread_tasks=()):
     """Attach an update only when its subject is unambiguous in the local archive."""
     updates = []
     def anchors(text):
@@ -118,11 +118,22 @@ def task_updates(transcript, existing):
         terms = anchors(quote)
         ranked = sorted(((len(terms & features), task["id"], task["title"]) for task,features in candidates),reverse=True)
         score, identifier, title = ranked[0]
-        if score < 2 or (len(ranked)>1 and score==ranked[1][0]) or clean(title)==clean(quote):
+        # A short reply can refer to an earlier task in the same conversation.
+        # Apply this only to a single antecedent and an explicit completion report.
+        contextual = False
+        if score < 2 and len(thread_tasks) == 1 and re.search(
+            r"\bya (?:lo |la |los |las )?(?:he|hemos|ha|han) \w+(?:ado|ido)\b", clean(quote)
+        ) and not re.search(r"\b(?:no|si|quizá)\b|[?¿]",clean(quote)):
+            antecedent = thread_tasks[0]
+            verb = re.search(r"\b(?:he|hemos|ha|han) (\w+)(?:ado|ido)\b",clean(quote)).group(1)
+            if any(word.startswith(verb) for word in anchors(antecedent["title"])):
+                identifier,title = antecedent["id"],antecedent["title"]
+                contextual = True
+        if not contextual and (score < 2 or (len(ranked)>1 and score==ranked[1][0]) or clean(title)==clean(quote)):
             continue
         direct_report = re.search(r"\bya\s+(?:ha|han|hemos|he)\s+\w+(?:ado|ido)\b", clean(quote))
         same_action = direct_report and any(word.startswith(direct_report.group().split()[-1][:-3]) for word in anchors(title))
-        if same_action and not re.search(r"\b(?:no|si|quizá|quizás|quizas)\b|[?¿]",clean(quote)):
+        if contextual or same_action and not re.search(r"\b(?:no|si|quizá|quizás|quizas)\b|[?¿]",clean(quote)):
             kind = "finalización comunicada"
         else:
             result = generate("Determina si la segunda frase aporta información nueva sobre el mismo encargo. "

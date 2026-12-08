@@ -231,4 +231,4 @@ def verify(archive_path):
 
 
 if __name__ == "__main__":
-    verify(Path(__file__).resolve().parents[1] / "dist/SeMem_Pub-0.4.0-Windows-x64.zip")
+    verify(Path(__file__).resolve().parents[1] / "dist/SeMem_Pub-0.5.0-Windows-x64.zip")

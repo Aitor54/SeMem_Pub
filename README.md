@@ -4,9 +4,9 @@
 
 Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem crea la tarea **Enviar el presupuesto**. Si más tarde Clara confirma «ya lo he enviado», SeMem reconoce que habla del mismo encargo y añade la confirmación a la tarea existente. Si además promete «mañana te mando los planos», eso sí es **una tarea nueva**. Cada compromiso o avance queda vinculado al fragmento de la conversación que lo respalda.
 
-**Qué puedes usar hoy.** El prototipo 0.4.0 ya crea y actualiza tareas a partir de grabaciones de llamadas y reuniones. También permite reproducir el audio, leer su transcripción y resumen, y hacer preguntas sobre lo hablado. **La incorporación directa de correos y chats de WhatsApp a esa misma lista está pendiente en la edición pública.**
+**Qué puedes usar hoy.** SeMem revisa grabaciones, correos IMAP y mensajes y notas de voz de WhatsApp (incluidas varias cuentas). Todos alimentan la misma lista de tareas. Desde cada tarea puedes abrir el audio, correo o mensaje que dio origen al compromiso o a su actualización.
 
-**[Descargar para Windows 11 (ZIP, 1,26 GB)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.4.0/SeMem_Pub-0.4.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.4.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.4.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.4.0)
+**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.5.0/SeMem_Pub-0.5.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.5.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.5.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.5.0)
 
 ## Cómo te ayuda en el día a día
 
@@ -33,12 +33,20 @@ El PC ejecuta **Whisper** para transcribir y **Qwen2.5** para resumir, responder
 
 Puedes empezar con un archivo local. Se admiten **WAV, M4A, MP3, AAC, FLAC, OGG y OPUS**, hasta **64 MB y 60 minutos** por grabación. Para recoger archivos automáticamente, abre **Fuentes automáticas** y elige una carpeta del PC o configura una carpeta de Drive con `Configurar-Drive.cmd`.
 
+## Conectar correo y WhatsApp
+
+Tras instalar, abre **SeMem - Configurar correo y WhatsApp** desde Inicio de Windows. Elige un nombre para cada cuenta y cuántos días de historial quieres incorporar.
+
+- **Correo.** Introduce servidor IMAP, dirección y credencial de aplicación. Selecciona las carpetas que quieras revisar, incluidas las de enviados. El conector consulta por TLS en modo lectura y conserva la contraseña cifrada para tu usuario de Windows. En Gmail, la disponibilidad de contraseñas de aplicación depende de la configuración de tu cuenta. [Ayuda de Google](https://support.google.com/accounts/answer/185833)
+- **WhatsApp.** Elige vincular una cuenta y escanea el QR desde **Dispositivos vinculados** en el teléfono. Puedes repetirlo para otra cuenta. Se incorporan textos enviados y recibidos, notas de voz y pies de foto disponibles en la sincronización del dispositivo vinculado. El historial que entrega el teléfono puede ser parcial. [Conector wacli](https://github.com/openclaw/wacli)
+- **En la web.** Abre **Correo y WhatsApp** para revisar el estado de cada cuenta y sus mensajes. En **Tareas** verás el canal, la cuenta y la cita de cada compromiso o avance. Para interrumpir una fuente, puedes pausarla desde el asistente de Windows.
+
 ## Android y acceso desde el móvil
 
 El APK requiere **Android 10 o superior** y también está incluido en el ZIP de Windows. Para sincronizar con Drive, selecciona la carpeta de llamadas en Android y configura `semem:SeMem_Pub - Audios` en el PC. Para consultar la web, marca **Acceder desde mi móvil con Tailscale** durante la instalación de Windows. [Guía de Android, Xiaomi y PLAUD](android/README.md) · [Configurar Tailscale en el PC y el móvil](prototipo/ACCESO-MOVIL.txt)
 
 ## Estado y desarrollo
 
-**0.4.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. El APK está compilado y firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
+**0.5.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La vinculación con cuentas reales requiere autorización de sus titulares. El APK está compilado y firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
 
 El [código del prototipo y sus pruebas](prototipo/) y el [código de Android](android/) están en este repositorio. Para construir el ZIP en Windows ejecuta `python -B prototipo/empaquetar.py` con una voz española de Windows, el runtime de Visual C++ y rclone disponibles. Para ejecutar la prueba del instalador usa `python -X utf8 -B prototipo/verificar.py` con Playwright y Edge. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Modelo Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
