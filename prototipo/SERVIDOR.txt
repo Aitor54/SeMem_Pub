@@ -1,0 +1,34 @@
+Servidor dedicado Windows de Segunda Memoria
+
+Instala SeMem en el equipo que permanecerá encendido con su cuenta dedicada.
+Cierra la ventana de la aplicación antes de arrancar la instancia del servidor.
+En PowerShell, desde la carpeta extraída, indica tu propio destino de copias:
+  .\Servidor.ps1 -Accion iniciar -DestinoCopias D:\CopiasSeMem
+
+Sirve la web en 127.0.0.1:18745. Para el acceso privado de otros equipos usa
+la opción móvil de Tailscale y su asistente. Para arrancar antes de iniciar
+sesión, abre PowerShell con los permisos necesarios para registrar tareas:
+  .\Servidor.ps1 -Accion activar-arranque -DestinoCopias D:\CopiasSeMem
+La cuenta dedicada debe poder iniciar sesión como tarea por lotes y escribir
+en el destino. Windows custodia su credencial. La tarea se llama
+SeMem_Publica_Servidor. Evita suspender el equipo y desactiva el inicio
+automático duplicado en Fuentes. En Tailscale configura «Run unattended».
+
+Hay una copia al arrancar si falta la del día y después cada 24 horas.
+Selecciona otro disco o un recurso de red accesible por la cuenta dedicada.
+Si hay un fallo se reintenta cada cinco minutos. Para una copia inmediata:
+  .\Servidor.ps1 -Accion copiar -DestinoCopias D:\CopiasSeMem
+
+Cada carpeta contiene el archivo SQLite (audios, textos, tareas, voces,
+nombres, índices, notas y recordatorios) y un manifiesto con tamaño y SHA-256.
+La copia contiene información privada en claro. Protege el destino con
+permisos y cifrado de disco. Las copias anteriores se conservan.
+
+Para restaurar, cierra la aplicación y detén la tarea si está activa:
+  Stop-ScheduledTask -TaskName SeMem_Publica_Servidor
+  .\Servidor.ps1 -Accion restaurar -Copia D:\CopiasSeMem\NOMBRE -DestinoCopias D:\CopiasSeMem
+El restaurador valida la huella y la integridad SQLite y hace una copia previa
+si ya existe un archivo en el destino. Reinicia la tarea al terminar. En una
+máquina nueva instala primero esta versión y vuelve a autorizar Drive, correo,
+Teams, WhatsApp y Tailscale. Las credenciales y sesiones del sistema se
+configuran por separado. Revisa las rutas de fuentes del equipo de destino.

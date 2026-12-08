@@ -88,7 +88,7 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                         match = db.execute("SELECT id FROM tasks WHERE title=? COLLATE NOCASE",(title,)).fetchone()
                         task_id = match[0] if match else db.execute("INSERT INTO tasks(title) VALUES(?)",(title,)).lastrowid
                     db.execute("INSERT OR IGNORE INTO evidence(task,digest,quote,kind) VALUES(?,?,?,?)",(task_id,digest,quote,kind))
-                db.execute("DELETE FROM tasks WHERE NOT EXISTS(SELECT 1 FROM evidence WHERE task=tasks.id) AND NOT EXISTS(SELECT 1 FROM task_notes WHERE task=tasks.id)")
+                db.execute("DELETE FROM tasks WHERE NOT EXISTS(SELECT 1 FROM evidence WHERE task=tasks.id) AND NOT EXISTS(SELECT 1 FROM task_notes WHERE task=tasks.id) AND NOT EXISTS(SELECT 1 FROM reminders WHERE task=tasks.id)")
                 db.execute("INSERT OR REPLACE INTO analyses VALUES(?,?,?,'')",(digest,transcript,summary))
         except Exception:
             logging.exception("Falló el análisis local")
@@ -308,6 +308,8 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                 db.execute("UPDATE flow_settings SET error=? WHERE id=1 AND error<>?",(error,error))
             time.sleep(10)
 
+    from avisos import register as mobile_routes
+    mobile_routes(app,database)
     start_channels(connect,data_dir)
     Thread(target=analysis_worker,daemon=True,name="analisis-local").start()
     Thread(target=sync_worker,daemon=True,name="fuentes").start()

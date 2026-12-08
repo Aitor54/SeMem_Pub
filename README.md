@@ -8,7 +8,7 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 
 **Microsoft Teams.** Puedes incorporar chats, publicaciones y respuestas de canales y reuniones del calendario a las que tenga acceso tu cuenta. SeMem lee las transcripciones disponibles y procesa grabaciones accesibles con Whisper local. Si un chat abre un encargo y más tarde se confirma en una reunión, ambos pueden aportar evidencia a la misma tarea. [Conectar Microsoft Teams](prototipo/TEAMS.txt)
 
-**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.6.0/SeMem_Pub-0.6.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.6.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.6.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.6.0)
+**[Descargar para Windows 11 (ZIP para Windows x64)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.7.0/SeMem_Pub-0.7.0-Windows-x64.zip)** · **[Descargar para Android (APK)](https://github.com/Aitor54/SeMem_Pub/releases/download/v0.7.0/SeMem-Publica-Android.apk)** · [Notas del prototipo 0.7.0](https://github.com/Aitor54/SeMem_Pub/releases/tag/v0.7.0)
 
 ## Cómo te ayuda en el día a día
 
@@ -29,9 +29,25 @@ Por ejemplo, Clara dice en una llamada «te enviaré el presupuesto». SeMem cre
 
 ![Ficha de la llamada ficticia del Taller Luna con la transcripción, el resumen y la respuesta a la pregunta sobre el presupuesto.](docs/grabacion-de-ejemplo.png)
 
+## Encontrar un asunto y reconocer quién habló
+
+Abre **Buscar por significado** y pregunta con tus palabras. SeMem compara la consulta con fragmentos de transcripciones, mensajes, tareas y sus notas mediante E5 multilingüe. Los resultados muestran la cita y abren su fuente. El primer uso calcula el índice en el PC; las consultas posteriores reutilizan los vectores y actualizan los textos modificados.
+
+En la ficha de una grabación abre **Ver turnos e identificar hablantes**. Las nuevas grabaciones se separan automáticamente en turnos con su intervalo de tiempo y su texto. Puedes analizar también las anteriores. Escucha un turno y escribe el nombre para confirmarlo. En otras grabaciones SeMem puede sugerir ese nombre si la voz coincide suficientemente con una referencia local. Comprueba los turnos cortos y los solapamientos: las separaciones y las coincidencias pueden ser incorrectas. Dejar vacío el nombre y guardarlo retira esa referencia.
+
+## Recibir avisos y recordatorios en Android
+
+1. Activa Tailscale en el servidor y en el móvil. En la web abre **Avisos móviles** y genera un código de un solo uso.
+2. En la app Android introduce la dirección privada, pulsa **Activar avisos y recordatorios**, concede permiso para notificar e introduce el código. A partir del enlace recibirás avisos de resúmenes nuevos. Puedes retirar el acceso de un móvil desde la web.
+3. En **Tareas** elige la fecha y hora del recordatorio (hora local del servidor). Android sincroniza aproximadamente cada 15 minutos según red y batería. **Comprobar avisos ahora** recoge cambios antes. Una vez recibido, el teléfono programa el recordatorio localmente y lo conserva tras reiniciar, incluso sin red. Para avisos a una hora concreta, habilita **Permitir alarmas exactas**. Si cancelas un recordatorio en la web, el móvil recoge la cancelación en la próxima sincronización.
+
+## Servidor siempre encendido, copias y restauración
+
+Instala SeMem en un equipo Windows x64 dedicado para que el archivo siga disponible cuando tu PC habitual esté apagado. El paquete incluye **Servidor.ps1** para arrancar sin navegador, configurar el inicio con Windows y generar o restaurar copias. Elige otro disco o un recurso de red para las copias diarias. Cada copia conserva la base SQLite con sus audios y la aplicación verifica su integridad y SHA-256 antes de restaurar. Las sesiones de proveedores externos y las credenciales de Windows se autorizan por separado. [Guía del servidor y recuperación](prototipo/SERVIDOR.txt)
+
 ## Dónde están tus datos
 
-El PC ejecuta **Whisper** para transcribir y **Qwen2.5** para resumir, responder y revisar compromisos. Los modelos vienen en el ZIP y funcionan en la CPU sin conexión ni clave de API. Los audios y la base de datos se guardan en la carpeta que elijas. Si activas la sincronización con Google Drive o la conexión a PLAUD, también intervienen esos servicios.
+El PC ejecuta **Whisper** para transcribir y **Qwen2.5** para resumir, responder y revisar compromisos. Los modelos vienen en el ZIP y funcionan en la CPU sin conexión ni clave de API. Los audios, los vectores de búsqueda, las referencias de voz y los nombres confirmados se guardan en la base de datos de la carpeta que elijas y en sus copias. El acceso móvil usa HTTPS privado y un token por teléfono para los avisos. Si activas la sincronización con Google Drive o la conexión a PLAUD, también intervienen esos servicios.
 
 Puedes empezar con un archivo local. Se admiten **WAV, M4A, MP3, AAC, FLAC, OGG y OPUS**, hasta **64 MB y 60 minutos** por grabación. Para recoger archivos automáticamente, abre **Fuentes automáticas** y elige una carpeta del PC o configura una carpeta de Drive con `Configurar-Drive.cmd`.
 
@@ -54,6 +70,6 @@ El APK requiere **Android 10 o superior** y también está incluido en el ZIP de
 
 ## Estado y desarrollo
 
-**0.6.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. El APK está compilado y firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
+**0.7.0 es un prototipo.** Se ha probado en Windows 11 sin elevar permisos, con audios ficticios y Drive simulado, incluida la actualización de una tarea con una segunda llamada. La prueba de canales emplea un servidor IMAP TLS de prueba y un índice de WhatsApp ficticio. La prueba de Teams usa respuestas ficticias de Microsoft Graph, una transcripción VTT y una grabación MP4 sintética. En cada tarea también puedes guardar una nota para revisión local. La vinculación con cuentas reales requiere autorización de sus titulares. Se han probado la búsqueda y la identificación con datos sintéticos, la entrega de avisos y recordatorios en un emulador Android y la restauración en un segundo perfil aislado. El APK está firmado para pruebas. Queda por verificar el recorrido completo en un Xiaomi físico y el acceso desde el móvil tras un reinicio real del PC.
 
 El [código del prototipo y sus pruebas](prototipo/) y el [código de Android](android/) están en este repositorio. Para construir el ZIP en Windows ejecuta `python -B prototipo/empaquetar.py` con una voz española de Windows, el runtime de Visual C++ y rclone disponibles. Para ejecutar la prueba del instalador usa `python -X utf8 -B prototipo/verificar.py` con Playwright y Edge. [Motor whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Modelo Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)

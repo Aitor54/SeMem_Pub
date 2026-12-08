@@ -91,7 +91,8 @@ def start_application(shortcut, env):
 
 
 def stop_application(process):
-    process.terminate()
+    if process.poll() is None:
+        subprocess.run(["taskkill.exe","/PID",str(process.pid),"/T","/F"],capture_output=True,timeout=20)
     process.wait(timeout=10)
     process.stdout.close()
 
@@ -231,4 +232,4 @@ def verify(archive_path):
 
 
 if __name__ == "__main__":
-    verify(Path(__file__).resolve().parents[1] / "dist/SeMem_Pub-0.6.0-Windows-x64.zip")
+    verify(Path(__file__).resolve().parents[1] / "dist/SeMem_Pub-0.7.0-Windows-x64.zip")

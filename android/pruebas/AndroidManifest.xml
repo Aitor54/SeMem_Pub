@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="es.semem.publica.pruebas">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
+    <application android:label="Ensayo sintético SeMem"/>
+    <instrumentation android:name="es.semem.publica.EnsayoAvisos" android:targetPackage="es.semem.publica"/>
+</manifest>

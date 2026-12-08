@@ -46,6 +46,27 @@ public final class Inicio extends Activity {
             p.edit().putString("web",u.toString()).apply();
             startActivity(new Intent(Intent.ACTION_VIEW,u));
         });
+        button(col,"Activar avisos y recordatorios",v->{
+            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    !=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTIFICACIONES);
+            EditText code=new EditText(this);
+            code.setSingleLine(true);code.setHint("Código de la web · Avisos móviles");
+            new AlertDialog.Builder(this).setTitle("Enlazar este móvil").setView(code)
+                .setNegativeButton("Cancelar",null).setPositiveButton("Enlazar",(dialog,which)->{
+                    String url=direccion.getText().toString(),value=code.getText().toString();
+                    background(()->{Avisos.pair(this,url,value);runOnUiThread(()->say("Avisos móviles activados."));});
+                }).show();
+        });
+        button(col,"Comprobar avisos ahora",v->{
+            if(!Avisos.prefs(this).contains("key")){say("Enlaza primero el móvil desde Activar avisos.");return;}
+            background(()->{Avisos.sync(this);runOnUiThread(()->say("Avisos y recordatorios sincronizados."));});
+        });
+        if(Build.VERSION.SDK_INT>=31)button(col,"Permitir alarmas exactas",v->{
+            if(!getSystemService(AlarmManager.class).canScheduleExactAlarms())
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
+            else say("Las alarmas exactas están permitidas.");
+        });
         estado=label(col,"",15);
         button(col,"Elegir carpeta de llamadas",v->{
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);

@@ -21,3 +21,7 @@ Instala JDK 17, Android SDK Platform 34 y Build Tools 34.0.0. Ejecuta desde la r
 ```
 
 El script firma y verifica un APK de desarrollo. Genera una clave independiente en el perfil local del compilador, protegida con DPAPI. Conserva esa clave para instalar actualizaciones con la misma firma. Para consultar la huella del certificado utiliza `apksigner verify --print-certs dist/SeMem-Publica-Android.apk`.
+
+## Avisos de resúmenes y alarmas de tareas
+
+Abre **Avisos móviles** en la web y genera un código que caduca en diez minutos. Con Tailscale conectado, escribe la URL privada en la aplicación, pulsa **Activar avisos y recordatorios**, permite las notificaciones y escribe el código. En Android 12 o superior puedes permitir alarmas exactas; sin ese permiso Android puede retrasar la entrega. **Comprobar avisos ahora** sincroniza la agenda inmediatamente. Los recordatorios ya sincronizados funcionan sin red. Pulsa una notificación para abrir su fuente o su tarea. La web permite cancelar recordatorios y retirar el acceso de cada teléfono.

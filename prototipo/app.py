@@ -127,7 +127,7 @@ def create_app(data_dir, config):
 
     @app.before_request
     def validate_form():
-        if request.method == "POST":
+        if request.method == "POST" and request.endpoint != "pair_mobile":
             submitted = request.form.get("token", "").encode("utf-8")
             if not hmac.compare_digest(submitted, app.config["CSRF_TOKEN"].encode("ascii")):
                 abort(403)
@@ -209,6 +209,10 @@ def create_app(data_dir, config):
         matches = [line for line, score in zip(lines, scores) if highest and score == highest]
         return render_index(recording, question=question, matches=matches)
 
+    from semantica import register as semantic_routes
+    from voces import register as voice_routes
+    semantic_routes(app,database)
+    voice_routes(app,database)
     enable_workflow(app, database, queue_recording, find_recording, render_index)
     Thread(target=worker, name="transcripcion-local", daemon=True).start()
     return app
@@ -218,7 +222,11 @@ def main():
     parser = argparse.ArgumentParser(description="Abre la web local de Segunda Memoria.")
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--servidor",action="store_true")
+    parser.add_argument("--copias",type=Path)
     args = parser.parse_args()
+    if args.servidor and not args.copias:
+        parser.error("Indica --copias para el servidor.")
     config = json.loads(args.config.read_text(encoding="utf-8"))
     data_dir = Path(config["data_dir"])
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -234,7 +242,10 @@ def main():
             hostname = json.loads(mobile_state.read_text(encoding="utf-8"))
             if valid_host(hostname):
                 app.config["TRUSTED_HOSTS"].append(hostname)
-        server = create_server(app, host="127.0.0.1", port=PORT if config.get("mobile") else 0, max_request_body_size=MAX_BYTES + 64 * 1024)
+        if args.servidor:
+            from servidor import automatic
+            automatic(data_dir/"archivo.sqlite3",args.copias.resolve())
+        server = create_server(app, host="127.0.0.1", port=PORT if args.servidor or config.get("mobile") else 0, max_request_body_size=MAX_BYTES + 64 * 1024)
         url = f"http://127.0.0.1:{server.effective_port}/"
         print(f"Segunda Memoria disponible en {url}", flush=True)
         print("Puedes cerrar esta ventana para detener la aplicación.", flush=True)

@@ -16,7 +16,7 @@ PYTHON_SHA256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb3
 WHISPER_BUILD = "b5907"
 WHISPER_SHA256 = "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
 MODEL_SHA256 = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 
 def download(url, destination, expected_sha256=None):
@@ -95,6 +95,8 @@ def package(output):
                 entry = next(name for name in bundle.namelist() if Path(name).name==source)
                 with bundle.open(entry) as src, (payload/target).open("wb") as dst:
                     shutil.copyfileobj(src,dst)
+        from paquete_modelos import build_models
+        build_models(payload,working,download)
         build_runtime(runtime, working)
         build_engine(payload / "engine", working)
         from paquete_texto import build_text_engine
@@ -104,7 +106,7 @@ def package(output):
             "--platform", "win_amd64", "--python-version", "3.13", "--only-binary=:all:",
             "--target", str(payload / "packages"), "-r", str(SOURCE / "requirements.txt"),
         ], check=True)
-        for name in ("app.py", "transcripcion.py", "flujo.py", "inteligencia.py", "movil.py", "canales.py", "teams.py", "configurar_canales.py", "credencial.py", "ACCESO-MOVIL.txt"):
+        for name in ("app.py", "transcripcion.py", "flujo.py", "inteligencia.py", "movil.py", "canales.py", "teams.py", "configurar_canales.py", "credencial.py", "semantica.py", "voces.py", "avisos.py", "servidor.py", "ACCESO-MOVIL.txt"):
             shutil.copyfile(SOURCE / name, payload / name)
         for name in ("templates", "static"):
             shutil.copytree(SOURCE / name, payload / name)
@@ -130,6 +132,8 @@ def package(output):
                     archive.write(SOURCE / name, name)
                 archive.write(SOURCE / "ACCESO-MOVIL.txt", "ACCESO-MOVIL.txt")
                 archive.write(SOURCE / "TEAMS.txt", "TEAMS.txt")
+                archive.write(SOURCE / "Servidor.ps1", "Servidor.ps1")
+                archive.write(SOURCE / "SERVIDOR.txt", "SERVIDOR.txt")
                 archive.write(SOURCE.parent / "android/README.md", "GUIA-ANDROID.md")
                 archive.write(SOURCE.parent / "dist/SeMem-Publica-Android.apk", "SeMem-Publica-Android.apk")
                 for name in ("Ver-asistente.ps1", "Asistente.xaml"):
