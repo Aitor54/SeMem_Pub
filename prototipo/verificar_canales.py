@@ -70,7 +70,7 @@ def mailbox(root, raw):
 
 def verify():
     assert not ctypes.windll.shell32.IsUserAnAdmin()
-    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.9.0-Windows-x64.zip'
+    archive=Path(__file__).resolve().parents[1]/'dist/SeMem_Pub-0.9.1-Windows-x64.zip'
     with TemporaryDirectory(prefix='SeMem canales ') as temp:
         root=Path(temp)
         env=os.environ|{'LOCALAPPDATA':str(root/'Local'),'APPDATA':str(root/'Roaming'),

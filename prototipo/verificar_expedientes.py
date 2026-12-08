@@ -50,6 +50,9 @@ def verify(root):
     message('m1','Ya envié el presupuesto, pero todavía faltan los planos.')
     assert sql('SELECT state FROM tasks WHERE id IN (?,?,?) ORDER BY id',(card,budget,plans))==[('Pendiente',),('Cerrada',),('Pendiente',)]
     assert sql('SELECT count(*) FROM tasks')==[(3,)]
+    message('m1b','Clara ya ha enviado el presupuesto definitivo.')
+    assert sql("SELECT task,kind FROM evidence WHERE digest='m1b'")==[(budget,'finalización comunicada')]
+    assert sql('SELECT count(*) FROM tasks')==[(3,)]
     post('/fichas/crear',title='Obra de ejemplo',area='Laboral',steps='Entregar los planos')
     message('m2','Ya he enviado los planos.')
     key=wait("SELECT id FROM decisions WHERE digest='m2' AND answer IS NULL")[0][0]

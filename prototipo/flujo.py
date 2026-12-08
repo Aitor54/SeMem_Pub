@@ -70,9 +70,9 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
             area = account_area[0] if account_area else 'Sin clasificar'
             version=db.execute("SELECT version FROM catalog").fetchone()[0]
             parents=db.execute("SELECT id,title,area,context FROM tasks WHERE parent IS NULL AND manual=1 AND state='Pendiente'").fetchall()
-            existing = db.execute("""SELECT id,title,area,parent FROM tasks t WHERE (area=? OR area='Sin clasificar' OR ?='Sin clasificar')
-                AND state='Pendiente' AND NOT EXISTS(SELECT 1 FROM tasks c WHERE c.parent=t.id)
-                AND NOT EXISTS(SELECT 1 FROM tasks p WHERE p.id=t.parent AND p.state<>'Pendiente') ORDER BY id""",(area,area)).fetchall()
+            existing = db.execute("""SELECT id,title,area,parent,state FROM tasks t WHERE (area=? OR area='Sin clasificar' OR ?='Sin clasificar')
+                AND state IN ('Pendiente','Cerrada') AND NOT EXISTS(SELECT 1 FROM tasks c WHERE c.parent=t.id)
+                AND NOT EXISTS(SELECT 1 FROM tasks p WHERE p.id=t.parent AND p.state IN ('Archivada','Postpuesta')) ORDER BY id""",(area,area)).fetchall()
         if not row:
             return False
         digest, transcript = row
@@ -120,7 +120,7 @@ def enable_workflow(app, database, queue_recording, find_recording, render_index
                 title = item["accion"].strip()
                 item_area=area if area!='Sin clasificar' else fichas.classify(title,item["cita"])
                 areas[title]=item_area
-                possible=[t for t in existing if t['area'] in (item_area,'Sin clasificar') or item_area=='Sin clasificar']
+                possible=[t for t in existing if t['state']=='Pendiente' and (t['area'] in (item_area,'Sin clasificar') or item_area=='Sin clasificar')]
                 with closing(connect()) as db:
                     prior = db.execute("SELECT task FROM evidence WHERE digest=? AND quote=? COLLATE NOCASE LIMIT 1",(digest,item["cita"])).fetchone()
                 exact=[t["id"] for t in possible if clean(t["title"])==clean(title)]
