@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Segunda Memoria</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <script defer src="{{ url_for('static', filename='estado.js') }}"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Segunda Memoria</h1>
+      <nav><a href="{{ url_for('task_list') }}">Tareas</a> · <a href="{{ url_for('sources') }}">Fuentes automáticas</a></nav>
+      <p>Importa tus grabaciones y transcríbelas en este PC.</p>
+    </header>
+    <section aria-labelledby="importacion">
+      <h2 id="importacion">Importar una grabación</h2>
+      {% if message %}<p role="alert" class="error">{{ message }}</p>{% endif %}
+      <form method="post" action="{{ url_for('import_recording') }}" enctype="multipart/form-data" class="upload">
+        <input type="hidden" name="token" value="{{ config.CSRF_TOKEN }}">
+        <label for="audio">Archivo de audio</label>
+        <input type="file" id="audio" name="audio" accept="{{ formats.keys()|join(',') }}" aria-describedby="formatos" required>
+        <p id="formatos" class="hint">WAV, M4A, MP3, AAC, FLAC, OGG u OPUS. Hasta {{ max_mb }} MB y {{ max_minutes }} minutos por archivo.</p>
+        <div class="search">
+          <label for="language">Idioma</label>
+          <select id="language" name="language">
+            {% for value, label in languages.items() %}<option value="{{ value }}" {{ 'selected' if value == preferred_language }}>{{ label }}</option>{% endfor %}
+          </select>
+          <button>Importar y transcribir</button>
+        </div>
+      </form>
+      {% if xiaomi %}
+      <details><summary>Exportar desde Xiaomi</summary><p>Graba y reproduce una llamada de prueba en el móvil. Exporta el audio al PC y selecciónalo arriba. La disponibilidad de la grabación depende del modelo, la región y el software del teléfono.</p></details>
+      {% endif %}
+      {% if offer_sample %}
+      <form method="post" action="{{ url_for('import_sample') }}" class="sample">
+        <input type="hidden" name="token" value="{{ config.CSRF_TOKEN }}">
+        <button class="secondary">Transcribir grabación ficticia</button>
+      </form>
+      {% endif %}
+    </section>
+    {% if recording %}
+    <article id="grabacion">
+      <h2>{{ recording.title }}</h2>
+      {% if recording.status in ('queued', 'running') %}
+      <p id="transcription-status" role="status" data-status-url="{{ url_for('status', digest=recording.digest) }}">{{ 'En espera' if recording.status == 'queued' else 'Transcribiendo con IA local…' }}</p>
+      <noscript><p>Recarga esta página para consultar el resultado.</p></noscript>
+      {% elif recording.status == 'failed' %}
+      <p role="alert" class="error">{{ recording.error }}</p>
+      {% else %}
+      <audio controls preload="none" src="{{ url_for('audio', digest=recording.digest) }}" aria-label="Reproducir grabación"></audio>
+      {% if recording.summary %}<h3>Resumen de demostración</h3><p>{{ recording.summary }}</p>{% endif %}
+      <h3>Transcripción</h3>
+      {% if recording.status == 'prepared' %}<p class="hint">Texto de la demostración anterior. Puedes transcribir el audio con el modelo local.</p>{% endif %}
+      <div class="transcript">
+        {% for line in recording.transcript.splitlines() %}<p>{{ line }}</p>{% endfor %}
+      </div>
+      {% if recording.status == 'done' %}
+      {% set analysis = analysis_for(recording) %}
+      <h3>Resumen local</h3>
+      {% if analysis and not analysis.error %}<p id="resumen-local">{{ analysis.summary }}</p>
+      {% elif analysis %}<p>{{ analysis.error }}</p><form method="post" action="{{ url_for('retry_analysis',digest=recording.digest) }}"><input type="hidden" name="token" value="{{ config.CSRF_TOKEN }}"><button>Reintentar resumen</button></form>
+      {% else %}<p id="resumen-local" data-summary-url="{{ url_for('analysis_status',digest=recording.digest) }}">Preparando el resumen y revisando compromisos…</p><noscript><a href="{{ url_for('index',digest=recording.digest) }}#grabacion">Actualizar resultado</a></noscript>{% endif %}
+      <h3>Preguntar sobre esta grabación</h3>
+      <form method="post" action="{{ url_for('ask',digest=recording.digest) }}#respuesta">
+        <input type="hidden" name="token" value="{{ config.CSRF_TOKEN }}">
+        <label for="pregunta">Pregunta para la IA local</label>
+        <input id="pregunta" name="pregunta" maxlength="500" required value="{{ asked|default('') }}"><button>Preguntar</button>
+      </form>
+      <div id="respuesta">{% if ask_error %}<p>{{ ask_error }}</p>{% endif %}
+      {% if answers is defined %}{% for response,quote in answers %}<p>{{ response }}</p><blockquote>{{ quote }}</blockquote>{% else %}<p>Ese dato no consta en la transcripción.</p>{% endfor %}{% endif %}</div>
+      {% endif %}
+      {% endif %}
+      {% if recording.status in ('failed', 'prepared', 'done') %}
+      <form method="post" action="{{ url_for('retry', digest=recording.digest) }}" class="retry search">
+        <input type="hidden" name="token" value="{{ config.CSRF_TOKEN }}">
+        <label for="retry-language">Idioma</label>
+        <select id="retry-language" name="language">
+          {% for value, label in languages.items() %}<option value="{{ value }}" {{ 'selected' if value == recording.language }}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="secondary">{{ 'Reintentar' if recording.status == 'failed' else 'Volver a transcribir' }}</button>
+      </form>
+      {% endif %}
+    </article>
+    {% if recording.status in ('prepared', 'done') %}
+    <section aria-labelledby="consulta">
+      <h2 id="consulta">Buscar en la transcripción</h2>
+      <form method="post" action="{{ url_for('query', digest=recording.digest) }}#consulta">
+        <input type="hidden" name="token" value="{{ config.CSRF_TOKEN }}">
+        <label for="question">Busca fragmentos de la transcripción</label>
+        <div class="search">
+          <input id="question" name="question" maxlength="250" required placeholder="¿Quién llevará las cajas?" value="{{ question|default('') }}">
+          <button>Buscar</button>
+        </div>
+      </form>
+      {% if matches is defined %}
+      {% for line in matches %}<blockquote>{{ line }}</blockquote>{% else %}<p>No se encontraron fragmentos para esa consulta.</p>{% endfor %}
+      {% endif %}
+    </section>
+    {% endif %}
+    {% endif %}
+    {% if recordings %}
+    <section aria-labelledby="archivo">
+      <h2 id="archivo">Archivo de grabaciones</h2>
+      <ul class="recordings">
+        {% for item in recordings %}
+        <li><a href="{{ url_for('index', digest=item.digest) }}#grabacion">{{ item.title }}</a>
+          <span>{{ {'queued': 'En espera', 'running': 'Transcribiendo', 'failed': 'Requiere revisión', 'prepared': 'Demostración', 'done': 'Transcrita'}[item.status] }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

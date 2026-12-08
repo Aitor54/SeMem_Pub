@@ -1,0 +1,25 @@
+Acceso privado desde el Xiaomi
+
+1. En el instalador marca «Acceder desde mi móvil con Tailscale». Esto prepara
+   un puerto local estable y el arranque de Segunda Memoria al iniciar sesión.
+2. En el PC instala la aplicación oficial https://tailscale.com/download/windows
+   (Windows puede pedir elevación para instalar el servicio VPN). Inicia sesión
+   en tu propia red. El administrador de esa red debe habilitar MagicDNS y HTTPS.
+   Limita el acceso al puerto 8443 del PC a tu identidad o dispositivos autorizados
+   mediante las reglas de la red. Quien pueda llegar al servicio podrá usar la web.
+3. En Inicio abre «SeMem - Configurar acceso móvil» y elige 1. Completa cualquier
+   autorización HTTPS que indique Tailscale y vuelve a ejecutar la comprobación.
+   El asistente mostrará la dirección privada completa. Abre Segunda Memoria.
+4. En el Xiaomi instala Tailscale desde Google Play, accede a la misma red,
+   concede el permiso VPN y conecta. Desactiva el WiFi y abre la dirección
+   mostrada en el paso 3 usando datos móviles. Guárdala como favorito.
+5. Para comprobar un reinicio real, reinicia el PC en un momento adecuado,
+   inicia sesión con la cuenta que instaló SeMem y espera a que se conecte
+   Tailscale. Abre el mismo favorito en el Xiaomi y consulta una grabación.
+   El PC debe permanecer encendido y despierto. Tailscale puede funcionar
+   antes del inicio de sesión con «Run unattended», pero SeMem arranca al
+   iniciar sesión. Mantén activado el inicio automático en Fuentes automáticas.
+6. Para retirar el acceso usa la opción 2 y después desmarca el acceso móvil
+   en el instalador. El asistente solo gestiona su puerto privado dedicado.
+
+Guía oficial: https://tailscale.com/docs/reference/tailscale-cli/serve

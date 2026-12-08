@@ -1,0 +1,235 @@
+import hashlib
+import json
+import logging
+import os
+import shutil
+import sqlite3
+import subprocess
+import time
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+from flask import abort, redirect, render_template, request, url_for
+from inteligencia import analyze, answer_question, clean, generate, object_schema, task_updates
+from transcripcion import FORMATS, MAX_BYTES
+
+
+def enable_workflow(app, database, queue_recording, find_recording, render_index):
+    data_dir = database.parent
+    def connect():
+        db = sqlite3.connect(database, timeout=30)
+        db.row_factory = sqlite3.Row
+        return db
+
+    with closing(connect()) as db, db:
+        db.executescript("""
+            CREATE TABLE IF NOT EXISTS analyses(digest TEXT PRIMARY KEY, source TEXT, summary TEXT, error TEXT);
+            CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, title TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS evidence(task INTEGER, digest TEXT, quote TEXT, UNIQUE(task,digest,quote));
+            CREATE TABLE IF NOT EXISTS flow_settings(id INTEGER PRIMARY KEY CHECK(id=1), folder TEXT, remote TEXT, error TEXT);
+            INSERT OR IGNORE INTO flow_settings VALUES(1,'','','');
+            CREATE TABLE IF NOT EXISTS uploaded(digest TEXT, remote TEXT, PRIMARY KEY(digest,remote));
+        """)
+        if "kind" not in {r[1] for r in db.execute("PRAGMA table_info(evidence)")}:
+            db.execute("ALTER TABLE evidence ADD COLUMN kind TEXT NOT NULL DEFAULT 'compromiso'")
+    def analyze_next():
+        with closing(connect()) as db:
+            row = db.execute("""SELECT r.digest, r.transcript FROM recordings r LEFT JOIN analyses a ON a.digest=r.digest
+                WHERE r.status='done' AND r.transcript<>'' AND (a.source IS NULL OR a.source<>r.transcript)
+                ORDER BY r.rowid LIMIT 1""").fetchone()
+            existing = db.execute("SELECT id,title FROM tasks ORDER BY id").fetchall()
+        if not row:
+            return False
+        digest, transcript = row
+        try:
+            summary, tasks = analyze(transcript)
+            resolved = []
+            for item in tasks:
+                title = item["accion"].strip()
+                with closing(connect()) as db:
+                    prior = db.execute("SELECT task FROM evidence WHERE quote=? COLLATE NOCASE LIMIT 1",(item["cita"],)).fetchone()
+                same = prior[0] if prior else next((t["id"] for t in existing if clean(t["title"]) == clean(title)), 0)
+                if not same and existing:
+                    for offset in range(0,len(existing),20):
+                        candidates = [dict(t) for t in existing[offset:offset+20]]
+                        result = generate("Relaciona la acción con una tarea existente SOLO si es el mismo encargo "
+                                          "y coinciden responsable y objeto. Ante cualquier duda devuelve id 0.",
+                                          {"accion":title,"evidencia":item["cita"],"candidatas":candidates},
+                                          object_schema(id={"type":"integer"}))
+                        if result["id"] in {t["id"] for t in candidates}:
+                            same = result["id"]
+                            break
+                resolved.append((same,title,item["cita"],"compromiso"))
+            resolved.extend(task_updates(transcript,existing))
+            with closing(connect()) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                current = db.execute("SELECT status,transcript FROM recordings WHERE digest=?", (digest,)).fetchone()
+                if tuple(current) != ("done",transcript):
+                    return True
+                db.execute("DELETE FROM evidence WHERE digest=?", (digest,))
+                for task_id,title,quote,kind in resolved:
+                    if not task_id:
+                        match = db.execute("SELECT id FROM tasks WHERE title=? COLLATE NOCASE",(title,)).fetchone()
+                        task_id = match[0] if match else db.execute("INSERT INTO tasks(title) VALUES(?)",(title,)).lastrowid
+                    db.execute("INSERT OR IGNORE INTO evidence(task,digest,quote,kind) VALUES(?,?,?,?)",(task_id,digest,quote,kind))
+                db.execute("DELETE FROM tasks WHERE NOT EXISTS(SELECT 1 FROM evidence WHERE task=tasks.id)")
+                db.execute("INSERT OR REPLACE INTO analyses VALUES(?,?,?,'')",(digest,transcript,summary))
+        except Exception:
+            logging.exception("Falló el análisis local")
+            with closing(connect()) as db, db:
+                db.execute("INSERT OR REPLACE INTO analyses VALUES(?,?,?,?)",(digest,transcript,"","Error del modelo local. Puedes reintentar."))
+        return True
+
+    def analysis_worker():
+        while True:
+            try:
+                if analyze_next():
+                    continue
+            except Exception:
+                logging.exception("Cola de análisis")
+            time.sleep(2)
+
+    @app.context_processor
+    def workflow_context():
+        def analysis_for(recording):
+            with closing(connect()) as db:
+                return db.execute("SELECT summary,error FROM analyses WHERE digest=? AND source=?",
+                                  (recording["digest"],recording["transcript"])).fetchone()
+        return {"analysis_for": analysis_for}
+
+    @app.post("/grabaciones/<digest>/analizar")
+    def retry_analysis(digest):
+        with closing(connect()) as db, db:
+            db.execute("DELETE FROM analyses WHERE digest=? AND error<>''",(digest,))
+        return redirect(url_for("index", digest=digest),code=303)
+
+    @app.get("/grabaciones/<digest>/resumen")
+    def analysis_status(digest):
+        with closing(connect()) as db:
+            row = db.execute("""SELECT a.summary,a.error FROM analyses a JOIN recordings r ON r.digest=a.digest
+                              WHERE a.digest=? AND a.source=r.transcript AND r.status='done'""",(digest,)).fetchone()
+        return dict(row) if row else {"pending":True}
+
+    @app.post("/grabaciones/<digest>/preguntar")
+    def ask(digest):
+        row = find_recording(digest)
+        question = request.form.get("pregunta","").strip()
+        if not question or len(question)>500 or row["status"] not in ("done","prepared"):
+            abort(400)
+        try:
+            answers = answer_question(row["transcript"],question)
+        except Exception:
+            logging.exception("Consulta local")
+            return render_index(row, ask_error="No se pudo consultar el modelo local. Vuelve a intentarlo.")
+        return render_index(row, asked=question, answers=answers)
+
+    @app.get("/tareas")
+    def task_list():
+        with closing(connect()) as db:
+            tasks = db.execute("""SELECT t.id,t.title,e.quote,e.kind,r.title AS recording,r.digest FROM tasks t
+                JOIN evidence e ON e.task=t.id JOIN recordings r ON r.digest=e.digest ORDER BY t.id DESC,r.rowid DESC""").fetchall()
+        return render_template("tareas.html", tasks=tasks)
+
+    drive_config = data_dir / "rclone.conf"
+    def rclone(*arguments):
+        return subprocess.run([Path(__file__).with_name("rclone.exe"), "--config", drive_config,
+                               "--retries","2","--low-level-retries","2",*arguments],
+                              capture_output=True, check=True, timeout=300, creationflags=subprocess.CREATE_NO_WINDOW)
+
+    @app.route("/fuentes", methods=["GET","POST"])
+    def sources():
+        programs = Path(os.environ["APPDATA"])/"Microsoft/Windows/Start Menu/Programs"
+        startup = programs/"Startup/SeMem_Pub.lnk"
+        if request.method=="POST":
+            folder = request.form.get("folder","").strip()
+            remote = request.form.get("remote","").strip()
+            if folder and (not Path(folder).is_absolute() or not Path(folder).is_dir()):
+                return render_template("fuentes.html", folder=folder, remote=remote, config_file=drive_config,
+                                       error="Elige una carpeta existente con ruta absoluta."),400
+            if remote and (not remote.startswith("semem:") or not drive_config.is_file()):
+                return render_template("fuentes.html", folder=folder, remote=remote, config_file=drive_config,
+                                       error="Configura primero la conexión independiente llamada semem."),400
+            if request.form.get("startup")=="on":
+                startup.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(programs/"Segunda Memoria (prototipo).lnk",startup)
+            elif startup.exists():
+                startup.unlink()
+            with closing(connect()) as db, db:
+                db.execute("UPDATE flow_settings SET folder=?,remote=?,error='' WHERE id=1",(folder,remote))
+            return redirect(url_for("sources"),code=303)
+        with closing(connect()) as db:
+            settings=db.execute("SELECT folder,remote,error FROM flow_settings").fetchone()
+        return render_template("fuentes.html",config_file=drive_config,startup=startup.exists(),**dict(settings))
+
+    def import_bytes(body,name,ext):
+        queue_recording(body,name,ext,"auto")
+
+    def sync_worker():
+        previous = {}
+        while True:
+            try:
+                with closing(connect()) as db:
+                    folder,remote = db.execute("SELECT folder,remote FROM flow_settings").fetchone()
+                observed = {}
+                if folder:
+                    for path in Path(folder).iterdir():
+                        ext=path.suffix.lower()
+                        if ext not in FORMATS or not path.is_file():
+                            continue
+                        stat=path.stat()
+                        stamp=(stat.st_size,stat.st_mtime_ns,remote)
+                        if not 0<stat.st_size<=MAX_BYTES:
+                            continue
+                        old=previous.get(path)
+                        observed[path]=(stamp,False)
+                        if not old or old[0]!=stamp:
+                            continue
+                        if old[1]:
+                            observed[path]=old
+                            continue
+                        body=path.read_bytes()
+                        if path.stat().st_mtime_ns!=stamp[1] or len(body)!=stamp[0]:
+                            continue
+                        digest=hashlib.sha256(body).hexdigest()
+                        if remote:
+                            with closing(connect()) as db:
+                                uploaded=db.execute("SELECT 1 FROM uploaded WHERE digest=? AND remote=?",(digest,remote)).fetchone()
+                            if not uploaded:
+                                with TemporaryDirectory(dir=data_dir) as temp:
+                                    copy=Path(temp)/path.name
+                                    copy.write_bytes(body)
+                                    rclone("copyto",str(copy),remote.rstrip("/")+"/"+digest+ext)
+                                with closing(connect()) as db, db:
+                                    db.execute("INSERT OR IGNORE INTO uploaded VALUES(?,?)",(digest,remote))
+                        import_bytes(body,path.name,ext)
+                        observed[path]=(stamp,True)
+                previous=observed
+                if remote:
+                    listing=json.loads(rclone("lsjson","--files-only","--hash",remote).stdout)
+                    for item in listing:
+                        name=item["Name"]
+                        ext=Path(name).suffix.lower()
+                        if ext not in FORMATS or Path(name).name!=name or not 0<item["Size"]<=MAX_BYTES:
+                            continue
+                        version=json.dumps([item.get("ID"),name,item["Size"],item.get("ModTime"),item.get("Hashes")],sort_keys=True)
+                        key=hashlib.sha256(version.encode()).hexdigest()
+                        with closing(connect()) as db:
+                            if db.execute("SELECT 1 FROM uploaded WHERE digest=? AND remote=?",(key,"read:"+remote)).fetchone():
+                                continue
+                        body=rclone("cat",remote.rstrip("/")+"/"+name).stdout
+                        if len(body)!=item["Size"]:
+                            continue
+                        import_bytes(body,name,ext)
+                        with closing(connect()) as db, db:
+                            db.execute("INSERT OR IGNORE INTO uploaded VALUES(?,?)",(key,"read:"+remote))
+                error=""
+            except Exception as exc:
+                error="No se pudo sincronizar la fuente. Revisa la carpeta, la conexión y los permisos. "+type(exc).__name__
+            with closing(connect()) as db, db:
+                db.execute("UPDATE flow_settings SET error=? WHERE id=1 AND error<>?",(error,error))
+            time.sleep(10)
+
+    Thread(target=analysis_worker,daemon=True,name="analisis-local").start()
+    Thread(target=sync_worker,daemon=True,name="fuentes").start()

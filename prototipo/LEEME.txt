@@ -1,0 +1,37 @@
+Segunda Memoria · Prototipo 0.4.0 para Windows 11 de 64 bits
+
+Cada transcripción se resume con Qwen2.5 local. Pregunta desde su ficha y
+consulta los compromisos detectados en Tareas, con la cita de cada llamada.
+Fuentes automáticas permite vigilar una carpeta del PC y sincronizar con Drive.
+Ejecuta Configurar-Drive.cmd para autorizar una conexión independiente llamada
+semem. Configura en el Xiaomi la subida programada de su carpeta de grabaciones
+a la carpeta de Drive seleccionada. El procesamiento continúa mientras la
+aplicación está abierta. La sincronización del móvil debe configurarse aparte.
+
+1. Extrae todo el ZIP en una carpeta.
+2. Ejecuta Instalar.cmd como usuario habitual.
+3. Elige la carpeta de datos, el origen y el idioma de transcripción.
+4. Pulsa «Instalar» y abre «Segunda Memoria (prototipo)» desde el menú Inicio.
+5. Elige un audio y pulsa «Importar y transcribir». Puedes reproducirlo, leer
+   la transcripción y buscar fragmentos cuando termine.
+
+El paquete incluye Python, las dependencias, whisper.cpp y el modelo Whisper
+base multilingüe cuantizado. La transcripción se ejecuta en la CPU sin conexión
+y sin cuenta ni clave de API. La ventana de la aplicación muestra la URL local.
+Ciérrala para detener el servidor.
+
+Admite archivos WAV, M4A, MP3, AAC, FLAC, OGG y OPUS de hasta 64 MB y 60 minutos.
+El asistente puede dejar disponible una grabación ficticia. El mismo modelo la
+transcribe cuando eliges usarla. La consulta busca coincidencias de texto.
+
+La aplicación se guarda en %LOCALAPPDATA%\Programs\SeMem_Pub. Por defecto, los
+datos se guardan en %LOCALAPPDATA%\SeMem_Pub\Datos. Al repetir el instalador se
+ofrece la carpeta configurada y se conserva su archivo. Si tienes abierta una
+versión anterior de Segunda Memoria, ciérrala antes de abrir la nueva.
+
+Motor y código fuente en https://github.com/ggml-org/whisper.cpp/releases/tag/b5907
+Modelo en https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-base-q5_1.bin
+Decodificación con PyAV en https://pypi.org/project/av/19.0.2/
+
+Android: junto a Instalar.cmd encontrarás SeMem-Publica-Android.apk y GUIA-ANDROID.md.
+Acceso desde el móvil: marca la opción Tailscale y sigue ACCESO-MOVIL.txt.

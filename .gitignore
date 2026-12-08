@@ -1,0 +1,10 @@
+dist/*
+!dist/SeMem-Publica-Android.apk
+__pycache__/
+*.bak
+*.apk
+*.idsig
+*.p12
+*.jks
+*.keystore
+*.dpapi
